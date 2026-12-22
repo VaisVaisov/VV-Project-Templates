@@ -92,3 +92,98 @@ jobs:
           test ! -e /tmp/t-nv/.vscode
           test -f /tmp/t-nv/.devcontainer/devcontainer.json
           ! grep -q "customizations" /tmp/t-nv/.devcontainer/devcontainer.json
+
+  godot:
+    # The Godot template is driven by make and the build container, so unlike the
+    # job above it needs a runner with real Docker, and it runs the generated
+    # project's own checks instead of only testing that files exist.
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configure git identity
+        run: |
+          git config --global user.name "VVPT CI"
+          git config --global user.email "ci@example.com"
+
+      - name: Scaffold a Godot project (real Docker, the image is built)
+        run: ./new-project.sh --godot --pure /tmp/game
+
+      - name: Lint the generated project
+        working-directory: /tmp/game
+        run: make lint
+
+      - name: Test the generated project
+        working-directory: /tmp/game
+        run: make test
+
+      - name: The generated project is still clean after the tests
+        working-directory: /tmp/game
+        run: test -z "$(git status --porcelain)"
+
+      - name: Scaffold the flag variants (Docker stubbed, nothing is built)
+        run: |
+          mkdir -p /tmp/stubs
+          printf '#!/bin/sh\nexit 1\n' > /tmp/stubs/docker
+          chmod +x /tmp/stubs/docker
+          for variant in \
+            "g-default:" \
+            "g-nodev:--no-dev-container" \
+            "g-dev:--dev-container" \
+            "g-novscode:--no-vscode" \
+            "g-novscode-dev:--no-vscode --dev-container" \
+            "g-nocontainer:--no-container" \
+            "g-nohostnet:--no-host-network"
+          do
+            name="${variant%%:*}"
+            flags="${variant#*:}"
+            # shellcheck disable=SC2086
+            PATH="/tmp/stubs:$PATH" ./new-project.sh --godot --pure $flags "/tmp/$name"
+          done
+
+      - name: --no-container together with --dev-container must be refused
+        run: |
+          if PATH="/tmp/stubs:$PATH" ./new-project.sh --godot --pure --no-container --dev-container /tmp/g-bad
+          then
+            echo "error: the conflicting flags were accepted"
+            exit 1
+          fi
+          test ! -e /tmp/g-bad
+
+      - name: Verify the flag variants
+        run: |
+          set -eu
+
+          for p in g-default g-nodev g-dev g-novscode g-novscode-dev g-nocontainer g-nohostnet
+          do
+            d="/tmp/$p"
+            test -L "$d/CLAUDE.md"
+            test -L "$d/QWEN.md"
+            test -L "$d/AGENTS.md"
+            test -f "$d/Makefile"
+            test -f "$d/mk/common.mk"
+            test -f "$d/godot.version"
+            test "$(git -C "$d" branch --show-current)" = "main"
+          done
+
+          # the build container is the default, the Dev Container is opt-in
+          test -f /tmp/g-default/.devcontainer/Dockerfile
+          test ! -f /tmp/g-default/.devcontainer/devcontainer.json
+          test ! -f /tmp/g-nodev/.devcontainer/devcontainer.json
+          test -f /tmp/g-dev/.devcontainer/devcontainer.json
+
+          # --no-vscode drops .vscode/ and the vscode block of devcontainer.json
+          test ! -e /tmp/g-novscode/.vscode
+          test -f /tmp/g-novscode-dev/.devcontainer/devcontainer.json
+          ! grep -q "customizations" /tmp/g-novscode-dev/.devcontainer/devcontainer.json
+
+          # --no-container: no container files, no Container: tasks, make runs on the host
+          test ! -e /tmp/g-nocontainer/.devcontainer
+          ! grep -q "Container:" /tmp/g-nocontainer/.vscode/tasks.json
+          make --no-print-directory -C /tmp/g-nocontainer help | grep -q "mode: host"
+          make --no-print-directory -C /tmp/g-default help | grep -q "mode: container"

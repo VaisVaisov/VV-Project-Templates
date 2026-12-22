@@ -1,0 +1,79 @@
+# @PROJECT_NAME@
+
+> This file is the single source of truth about the project.
+> `CLAUDE.md`, `QWEN.md`, `AGENTS.md` are symlinks to it.
+> Edit only `@PROJECT_NAME@.md`.
+
+---
+
+## What is this
+
+<!-- ADAPT: Describe your game in 2-3 sentences -->
+
+**Tech stack:** Godot 4 · GDScript · GUT (tests) · gdtoolkit (lint/format) · Docker (Debian 13)
+
+---
+
+## Architecture
+
+<!-- ADAPT: Describe key design decisions: scenes, autoloads, data flow -->
+
+```
+@PROJECT_NAME@/
+├── scenes/         ← .tscn scenes (main scene: scenes/main.tscn)
+├── scripts/        ← GDScript
+├── assets/         ← art, audio, fonts
+├── addons/         ← runtime addons, committed (addons/gut is dev-only, ignored)
+├── test/           ← GUT tests (test_*.gd)
+├── docs/           ← design docs
+├── tools/          ← editor launcher, dependency fetcher
+├── godot.version   ← pinned Godot version + SHA-512 hashes (single source of truth)
+└── Makefile        ← the single entry point
+```
+
+---
+
+## Build & Test
+
+Everything goes through `make` (run `make help`). Headless work runs in the
+build container; the editor runs on the host from a pinned, hash-verified binary.
+
+```bash
+make edit        # open the editor (host, GUI)
+make run         # run the game (host, GUI)
+make test        # unit tests (GUT), in the container, no network
+make lint        # all checks: gdlint, gdformat, shellcheck, commitlint, secrets
+make fmt         # format GDScript
+make export      # release builds for Linux and Windows into build/
+make hooks       # install git hooks (once, on the host)
+```
+
+The Godot version lives only in `godot.version`. To upgrade: change the version,
+refresh every hash from the release's `SHA512-SUMS.txt`, and bump the gdtoolkit
+`rev:` in `.pre-commit-config.yaml` to the same version.
+
+---
+
+## Rules for AI Agents
+
+- **Don't create** new files unless necessary — prefer editing existing ones
+- **Ask** before making architectural decisions
+- **English** in code and comments
+- **GDScript style:** tabs, typed (`var x: int`, `-> void`), `snake_case`; `make fmt` before committing
+- **Don't commit** `.godot/`, `build/`, `reports/` or `addons/gut/` (all in `.gitignore`)
+- **Run `make test` and `make lint`** before declaring a task done
+- **Update "Project State"** after each major block of work
+- **Warn the user** when context is running low, update state before that
+
+---
+
+## Project State
+
+> Updated by the agent after each major block of work.
+> If context was lost — start here to continue.
+
+**Last commit:** —
+
+### What's implemented
+
+<!-- ADAPT: Fill in as the project grows -->

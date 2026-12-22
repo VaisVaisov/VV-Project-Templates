@@ -21,12 +21,15 @@ LANGUAGE FLAGS
   --c-cpp       C/C++ project (pure, hybrid, or PlatformIO embedded)
   --python      Python project (pure only)
   --verilog     Verilog HDL / FPGA project (pure only)
+  --godot       Godot 4 game project (pure only)
 
 PROJECT TYPES
-  --pure        Standalone C/C++, Python or Verilog project
+  --pure        Standalone C/C++, Python, Verilog or Godot project
                   C/C++:   CMake + GoogleTest + Google Benchmark + Doxygen
                   Python:  pytest + ruff + mypy + Sphinx
                   Verilog: iverilog + Verilator + Quartus + openFPGALoader (Docker build container)
+                  Godot:   Godot 4 + GUT + gdtoolkit; one Makefile; pinned, hash-verified
+                           editor on the host, tests/lint/export in a Debian build container
   --hybrid      C/C++ + Python bridge via Cython
                   Includes everything from --pure (both C++ and Python sides)
   --platformio  Embedded firmware project (Arduino framework)
@@ -79,6 +82,7 @@ EXAMPLES
   new-project --c-cpp --pure ./Projects/my-lib
   new-project --verilog --pure ./Projects/fpga-blink
   new-project --python --pure /home/user/Projects/my-app
+  new-project --godot --pure ./Projects/my-game
   new-project --c-cpp --hybrid ../../work/bridge-project
   new-project --c-cpp --platformio --esp32-devkit ./embedded/sensor-node
   new-project --c-cpp --platformio --rpi-pico ./embedded/pico-blink
@@ -265,76 +269,6 @@ check_deps() {
     fi
 }
 
-# Detect the DSH runtime and the TUI plugin the user actually runs, so the
-# generated container image gets the same pair instead of a hardcoded default.
-detect_dsh() {
-    DSH_VERSION="latest"
-    DSH_TUI_PACKAGE="@deepseek-harness-tui/dsh-tui"
-    DSH_TUI_VERSION="latest"
-    DSH_TUI_PROFILE="tui"
-
-    if command -v dsh &>/dev/null; then
-        DSH_VERSION="$(dsh --version 2>/dev/null | tr -d '[:space:]' || true)"
-        [ -n "$DSH_VERSION" ] || DSH_VERSION="latest"
-    fi
-
-    local pkgfile profile match chosen=""
-
-    for pkgfile in "$HOME"/.dsh/profiles/*/package.json; do
-        [ -f "$pkgfile" ] || continue
-        profile="$(basename "$(dirname "$pkgfile")")"
-        match="$(node -e '
-            const fs = require("fs");
-            const pkg = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-            const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
-            for (const [name, range] of Object.entries(deps)) {
-                if (/tui/i.test(name)) {
-                    process.stdout.write(name + "\t" + range);
-                    break;
-                }
-            }
-        ' "$pkgfile" 2>/dev/null || true)"
-
-        [ -n "$match" ] || continue
-
-        if [ "$profile" = "tui" ]; then
-            chosen="$match"
-            DSH_TUI_PROFILE="$profile"
-            break
-        fi
-        if [ -z "$chosen" ]; then
-            chosen="$match"
-            DSH_TUI_PROFILE="$profile"
-        fi
-    done
-
-    if [ -n "$chosen" ]; then
-        DSH_TUI_PACKAGE="${chosen%%$'\t'*}"
-        DSH_TUI_VERSION="${chosen#*$'\t'}"
-    else
-        echo "Warning: no DSH TUI plugin found in ~/.dsh/profiles."
-        echo "         Falling back to ${DSH_TUI_PACKAGE}@${DSH_TUI_VERSION} (profile: ${DSH_TUI_PROFILE})."
-    fi
-
-    echo "DSH: runtime ${DSH_VERSION}, TUI ${DSH_TUI_PACKAGE}@${DSH_TUI_VERSION} (profile: ${DSH_TUI_PROFILE})"
-}
-
-# Bake the detected DSH pair into the copied Dockerfile and VS Code tasks.
-replace_dsh_placeholders() {
-    if [ -f .devcontainer/Dockerfile ]; then
-        sed -i \
-            -e "s|@DSH_VERSION@|${DSH_VERSION}|g" \
-            -e "s|@DSH_TUI_PACKAGE@|${DSH_TUI_PACKAGE}|g" \
-            -e "s|@DSH_TUI_VERSION@|${DSH_TUI_VERSION}|g" \
-            -e "s|@DSH_TUI_PROFILE@|${DSH_TUI_PROFILE}|g" \
-            .devcontainer/Dockerfile
-    fi
-
-    if [ -f .vscode/tasks.json ]; then
-        sed -i "s|@DSH_TUI_PROFILE@|${DSH_TUI_PROFILE}|g" .vscode/tasks.json
-    fi
-}
-
 require_python() {
     if ! command -v python3 &>/dev/null; then
         echo "Error: python3 is required for this flag."
@@ -361,6 +295,7 @@ prefix = "bash .devcontainer/run.sh"
 container_tasks = {
     "Container: build image",
     "Container: rebuild image",
+    "Container: build export image",
     "Container: shell",
 }
 
@@ -470,6 +405,10 @@ while [[ $# -gt 0 ]]; do
             LANG_TYPE="verilog"
             shift
             ;;
+        --godot)
+            LANG_TYPE="godot"
+            shift
+            ;;
         --pure)
             PURE=true
             shift
@@ -569,7 +508,7 @@ done
 
 # Validate language type
 if [ -z "$LANG_TYPE" ]; then
-    echo "Error: Specify --c-cpp, --python or --verilog"
+    echo "Error: Specify --c-cpp, --python, --verilog or --godot"
     show_usage
 fi
 
@@ -624,6 +563,13 @@ mkdir -p "$DEST"
 CREATED=true
 cp -r "$TEMPLATE/." "$DEST/"
 
+# Templates driven by a Makefile share one common.mk (single source of truth in
+# meta-template); it is copied in as mk/common.mk.
+if [ -f "$DEST/Makefile" ] && grep -q 'mk/common.mk' "$DEST/Makefile"; then
+    mkdir -p "$DEST/mk"
+    cp "$TEMPLATES_DIR/meta-template/common.mk" "$DEST/mk/common.mk"
+fi
+
 # For PlatformIO, also copy family devcontainer, shared .vscode and shared files
 if $PLATFORMIO; then
     cp -r "$TEMPLATE_BASE/platformio/devcontainers/$DEVCONTAINER/." "$DEST/.devcontainer"
@@ -656,10 +602,6 @@ if $NO_VSCODE; then
 fi
 
 cd "$DEST" || exit 1
-
-# Detect the user's DSH runtime/TUI and bake them into the copied files
-detect_dsh
-replace_dsh_placeholders
 
 # Replace placeholders
 replace_placeholders "$PROJECT_NAME"
@@ -695,7 +637,14 @@ if ! $DEV_CONTAINER && [ -f .devcontainer/Dockerfile ]; then
         NET_FLAG=""
         if $HOST_NETWORK; then NET_FLAG="--network=host"; fi
         echo "Building container image '${PROJECT_NAME}-dev' (may take a few minutes)..."
-        if ! docker build $NET_FLAG -t "${PROJECT_NAME}-dev" .devcontainer/; then
+        # Makefile-driven templates (Godot) build through their own `make image`
+        # because the build context is the project root, not .devcontainer/.
+        if [ "$LANG_TYPE" = "godot" ]; then
+            build_cmd=(make image NETWORK="$NET_FLAG")
+        else
+            build_cmd=(docker build $NET_FLAG -t "${PROJECT_NAME}-dev" .devcontainer/)
+        fi
+        if ! "${build_cmd[@]}"; then
             echo "Warning: image build failed."
             echo "The project was created, but nothing can be built until the image exists."
             echo "Rebuild it with the VS Code task 'Container: build image'."
@@ -731,6 +680,15 @@ if [ "$LANG_TYPE" = "python" ]; then
     echo "Tips for Python:"
     echo "   source .venv/bin/activate"
     echo "   pytest tests/"
+fi
+
+if [ "$LANG_TYPE" = "godot" ]; then
+    echo "Tips for Godot:"
+    echo "   make help      # every command"
+    echo "   make edit      # open the editor (downloads the pinned Godot once)"
+    echo "   make test      # unit tests, in the container"
+    echo "   make lint      # all checks"
+    echo "   make hooks     # install git hooks (once)"
 fi
 
 if [ "$LANG_TYPE" = "verilog" ]; then

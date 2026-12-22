@@ -1,0 +1,4 @@
+# The image only needs godot.version (pinned Godot version and hashes).
+# Everything else - game assets can be gigabytes - stays out of the build context.
+*
+!godot.version

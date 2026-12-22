@@ -1,0 +1,22 @@
+# Single source of truth for the Godot toolchain version.
+# Read by: Makefile, tools/godot-editor.sh, .devcontainer/Dockerfile, CI.
+# Sourceable by sh/bash and parseable by make (plain KEY=VALUE, no quotes).
+#
+# To upgrade: change GODOT_VERSION, then refresh every hash from the
+# SHA512-SUMS.txt published with the release:
+#   https://github.com/godotengine/godot/releases/tag/<version>-stable
+GODOT_VERSION=4.8
+GODOT_CHANNEL=stable
+GODOT_SHA512_LINUX_X86_64=3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
+GODOT_SHA512_LINUX_ARM64=c137be7214ece88592209cb92d9b6e23c841941a2ddd919469232cff6acd284d9122cdec958bc791277da62b0520d828c370894601cbffc087054bcfa90a289c
+GODOT_SHA512_MACOS_ARM64=3df1db4f3b3ecfaf9d759166e3129881a3cf88e3c2ad9190cbd6d7831c42826aa13aa468e71d83c27368c6fabd0f5689b6902ce3ce350e60a04ac081ae8991b5
+GODOT_SHA512_MACOS_X86_64=17bfb243272f764d2b29e3748f102ea9a4115b8f2dd40d88b951415b996d158b70dd79f9df3236bab06084ae06123e5374b098a4f84e6b070904f17c9e9eb5f8
+GODOT_SHA512_TEMPLATES=1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
+
+# Dev-only test framework (GUT). Not committed: fetched by tools/fetch-deps.sh
+# into addons/gut/ and checked against this exact commit (tags can be moved,
+# commits cannot). GUT officially tracks one Godot minor per release; it has
+# not published a build for 4.8 yet, but passes our smoke suite on 4.8.
+# If a future Godot release breaks it, pin GODOT_VERSION to the last 4.7.x.
+GUT_VERSION=9.7.1
+GUT_COMMIT=aeb5d4f3f7f0a6c9b5e178876d6c99b791fda605

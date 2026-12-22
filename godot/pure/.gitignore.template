@@ -1,0 +1,70 @@
+# ===================================
+# === Operating Systems ===
+# ===================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# ===================================
+# === Godot ===
+# ===================================
+# Engine cache (imported assets, script class cache). Always regenerated.
+.godot/
+# Godot 3 leftovers
+.import/
+# Mono / C# (not used by this template, ignored in case you add it)
+.mono/
+data_*/
+# Per-user editor state
+*.translation
+# Export credentials (keystores, signing passwords) must never be committed
+export_credentials.cfg
+
+# ===================================
+# === Build output ===
+# ===================================
+build/
+reports/
+# pre-commit hook environments used by the build container (see run.sh)
+.cache/
+
+# ===================================
+# === Dev-only addons ===
+# ===================================
+# GUT is fetched at a pinned commit by `make deps` (tools/fetch-deps.sh).
+# Add runtime addons the game needs under addons/ and COMMIT them: only the
+# dev tooling is ignored here.
+addons/gut/
+
+# ===================================
+# === Secrets / Keys ===
+# ===================================
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.p12
+*.pfx
+*.keystore
+secrets/
+keys/
+
+# ===================================
+# === Misc ===
+# ===================================
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.swp
+*~
+
+# Local configs
+.local/

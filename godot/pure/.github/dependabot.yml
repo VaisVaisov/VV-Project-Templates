@@ -1,0 +1,20 @@
+version: 2
+
+# Keeps the pinned GitHub Actions (commit SHAs) and the container base images
+# current. Monthly and grouped, to keep the noise low.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /.devcontainer
+    schedule:
+      interval: monthly
+    groups:
+      docker:
+        patterns: ["*"]

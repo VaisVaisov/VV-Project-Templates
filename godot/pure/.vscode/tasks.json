@@ -1,0 +1,105 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Claude YOLO",
+      "type": "shell",
+      "command": "claude --dangerously-skip-permissions",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "new", "clear": false, "focus": true }
+    },
+    {
+      "label": "Qwen YOLO",
+      "type": "shell",
+      "command": "qwen --yolo",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "new", "clear": false, "focus": true }
+    },
+    {
+      "label": "Show all make commands",
+      "type": "shell",
+      "command": "make help",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true, "focus": false }
+    },
+    {
+      "label": "Open Godot editor",
+      "type": "shell",
+      "command": "make edit",
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent", "panel": "shared", "clear": true, "focus": false }
+    },
+    {
+      "label": "Run the game",
+      "type": "shell",
+      "command": "make run",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true, "focus": false }
+    },
+    {
+      "label": "Run unit tests (GUT)",
+      "type": "shell",
+      "command": "make test",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true, "focus": false }
+    },
+    {
+      "label": "Lint: run all checks (pre-commit)",
+      "type": "shell",
+      "command": "make lint",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true, "focus": false }
+    },
+    {
+      "label": "Format GDScript",
+      "type": "shell",
+      "command": "make fmt",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true, "focus": false }
+    },
+    {
+      "label": "Export release builds (Linux, Windows)",
+      "type": "shell",
+      "command": "make export",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true, "focus": false }
+    },
+    {
+      "label": "Install git hooks",
+      "type": "shell",
+      "command": "make hooks",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true, "focus": false }
+    },
+    {
+      "label": "Fetch dev dependencies (GUT)",
+      "type": "shell",
+      "command": "make deps",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true, "focus": false }
+    },
+    {
+      "label": "Container: build image",
+      "type": "shell",
+      "command": "make image",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true, "focus": false }
+    },
+    {
+      "label": "Container: build export image",
+      "type": "shell",
+      "command": "make image-export",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true, "focus": false }
+    },
+    {
+      "label": "Clean generated files",
+      "type": "shell",
+      "command": "make clean",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true, "focus": false }
+    }
+  ]
+}
