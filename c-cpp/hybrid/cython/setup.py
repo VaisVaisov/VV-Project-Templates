@@ -17,7 +17,10 @@ extensions = [
     Extension(
         "wrapper",
         # the project's code goes into the module too (main.cpp is the program's)
-        ["wrapper.pyx", *sorted(str(f) for f in (ROOT / "src").rglob("*.cpp") if f.name != "main.cpp")],
+        [
+            "wrapper.pyx",
+            *sorted(str(f) for f in (ROOT / "src").rglob("*.cpp") if f.name != "main.cpp"),
+        ],
         include_dirs=[str(ROOT / "include"), str(ROOT / "src"), numpy.get_include()],
         language="c++",
         extra_compile_args=["-std=c++20"],
