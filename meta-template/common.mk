@@ -21,6 +21,16 @@ SHELL := bash
 .SHELLFLAGS := -euo pipefail -c
 .DEFAULT_GOAL := help
 
+# The folder name, spaces and all: make's own functions would split it at them.
+PROJECT := $(shell basename "$(CURDIR)")
+# Docker accepts only a plain name, so new-project.sh derives one once and
+# stores it in mk/image-name.
+# (:= takes the caller's value now: the export below would otherwise loop)
+image_from_env := $(DEVCONTAINER_IMAGE)
+IMAGE ?= $(or $(image_from_env),$(shell cat mk/image-name 2>/dev/null),$(PROJECT)-dev)
+# .devcontainer/run.sh runs in the same image
+export DEVCONTAINER_IMAGE = $(IMAGE)
+
 ifeq ($(DEVCONTAINER),true)
 MODE := devcontainer
 else ifneq ($(wildcard .devcontainer/run.sh),)

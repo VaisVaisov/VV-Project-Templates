@@ -23,8 +23,13 @@
 ## Build & Test
 
 ```bash
-# ADAPT: Fill in your build and test commands
+make build     # ADAPT
+make test      # ADAPT
+make lint      # all checks
+make help      # every command
 ```
+
+Commands run in the project's build container.
 
 ---
 

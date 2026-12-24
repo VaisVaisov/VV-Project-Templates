@@ -1,2 +1,5 @@
 # Claude Code local settings
 .claude/
+
+# pre-commit cache of the container
+.cache/

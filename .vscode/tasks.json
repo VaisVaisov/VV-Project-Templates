@@ -26,9 +26,49 @@
       }
     },
     {
-      "label": "DSH YOLO",
+      "label": "Show all make commands",
       "type": "shell",
-      "command": "DSH_PERMISSION_MODE=danger-full-access dsh tui",
+      "command": "make help",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Run all checks",
+      "type": "shell",
+      "command": "make lint",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Smoke test the templates",
+      "type": "shell",
+      "command": "make smoke",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Open a shell in the container",
+      "type": "shell",
+      "command": "make shell",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",

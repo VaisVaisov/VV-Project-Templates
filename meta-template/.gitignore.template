@@ -11,12 +11,11 @@ Thumbs.db
 Desktop.ini
 
 # ===================================
-# === TODO: Add language-specific ignores ===
+# === Build output and caches ===
 # ===================================
-# Example for Python:
-# .venv/
-# __pycache__/
-# *.pyc
+build/
+.cache/
+# ADAPT: add language-specific ignores
 
 # ===================================
 # === Secrets / Keys ===

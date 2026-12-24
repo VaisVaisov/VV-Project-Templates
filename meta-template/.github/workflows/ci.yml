@@ -1,28 +1,25 @@
 name: CI
 
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+on: [push, pull_request]
 
+permissions:
+  contents: read
+
+# The runner is only a shell for Docker and make: the work happens inside the
+# Debian 13 build container (make image), exactly as on your machine. Third-party
+# actions are pinned to a commit SHA; the version is in the comment next to it.
 jobs:
   build:
-    runs-on: ubuntu-latest
-    container:
-      image: archlinux:latest
-
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      # TODO: Add language-specific setup steps here
-      # Example for C++:
-      # - name: Install dependencies
-      #   run: pacman -Syu --noconfirm clang cmake ninja
+      - name: Run all checks
+        run: make lint
 
-      # TODO: Add build/test steps here
-      # Example:
-      # - name: Build
-      #   run: cmake -B build && cmake --build build
-      # - name: Test
-      #   run: ctest --test-dir build
+      - name: Build and test
+        run: |
+          make build
+          make test

@@ -26,21 +26,53 @@
       }
     },
     {
-      "label": "DSH YOLO",
+      "label": "Build",
       "type": "shell",
-      "command": "DSH_PERMISSION_MODE=danger-full-access dsh @DSH_TUI_PROFILE@",
+      "command": "make build",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
-        "panel": "new",
-        "clear": false,
-        "focus": true
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
       }
     },
     {
-      "label": "Run pre-commit (all files)",
+      "label": "Test",
       "type": "shell",
-      "command": "pre-commit run --all-files",
+      "command": "make test",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Show all make commands",
+      "type": "shell",
+      "command": "make help",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Run all checks",
+      "type": "shell",
+      "command": "make lint",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -52,7 +84,7 @@
     {
       "label": "Update pre-commit hooks",
       "type": "shell",
-      "command": "pre-commit autoupdate",
+      "command": "make update-hooks",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -62,9 +94,9 @@
       }
     },
     {
-      "label": "Container: build image",
+      "label": "Build the container image",
       "type": "shell",
-      "command": "docker build --network=host -t ${workspaceFolderBasename}-dev .devcontainer/",
+      "command": "make image",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -74,21 +106,9 @@
       }
     },
     {
-      "label": "Container: rebuild image",
+      "label": "Open a shell in the container",
       "type": "shell",
-      "command": "docker build --network=host --no-cache -t ${workspaceFolderBasename}-dev .devcontainer/",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Container: shell",
-      "type": "shell",
-      "command": "docker run --rm -it --network=host --user $(id -u):$(id -g) -v ${workspaceFolder}:/workspace -w /workspace ${workspaceFolderBasename}-dev zsh",
+      "command": "make shell",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -100,9 +120,8 @@
     {
       "label": "Clean",
       "type": "shell",
-      "command": "rm -rf build",
+      "command": "make clean",
       "problemMatcher": [],
-      "group": "build",
       "presentation": {
         "reveal": "always",
         "panel": "shared",

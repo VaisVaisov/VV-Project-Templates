@@ -1,17 +1,23 @@
 {
-  "name": "${localWorkspaceFolderBasename} - Base Dev Container",
+  "name": "${localWorkspaceFolderBasename} - templates",
   "build": {
-    "dockerfile": "Dockerfile"
+    "dockerfile": "Dockerfile",
+    "target": "dev"
   },
-  "runArgs": [
-    "--privileged"
-  ],
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+  "workspaceFolder": "/workspace",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
+      "moby": false,
+      "dockerDashComposeVersion": "none"
+    }
+  },
   "customizations": {
     "vscode": {
       "extensions": [
         "anthropic.claude-code",
-        "Alibaba-Cloud.tongyi-lingma",
-        "HarcoChen.dsh-vsc-integration",
+        "ms-vscode-remote.remote-containers",
+        "timonwong.shellcheck",
         "formulahendry.code-runner",
         "yzhang.markdown-all-in-one",
         "manuth.markdown-converter",
@@ -19,7 +25,7 @@
         "redhat.vscode-yaml",
         "meezilla.json",
         "ms-azuretools.vscode-docker",
-            "ms-azuretools.vscode-containers",
+        "ms-azuretools.vscode-containers",
         "eamodio.gitlens",
         "mhutchie.git-graph",
         "streetsidesoftware.code-spell-checker",
@@ -28,29 +34,33 @@
         "GitHub.vscode-pull-request-github"
       ],
       "settings": {
-        "editor.formatOnSave": true,
         "terminal.integrated.defaultProfile.linux": "zsh",
         "terminal.integrated.profiles.linux": {
-          "zsh": { "path": "/bin/zsh" },
-          "bash": { "path": "/bin/bash" }
+          "zsh": {
+            "path": "/usr/bin/zsh"
+          },
+          "bash": {
+            "path": "/bin/bash"
+          }
         },
         "files.eol": "\n",
         "files.insertFinalNewline": true,
         "files.trimTrailingWhitespace": true,
-        "terminal.integrated.fontFamily": "CaskaydiaCove Nerd Font"
+        "terminal.integrated.fontFamily": "CaskaydiaCove Nerd Font",
+        "editor.formatOnSave": true
       }
     }
   },
   "remoteUser": "vscode",
   "mounts": [
-    "source=${localWorkspaceFolderBasename}-bashhistory,target=/commandhistory,type=volume",
+    "source=${localWorkspaceFolderBasename}-zshhistory,target=/commandhistory,type=volume",
     "source=${localWorkspaceFolderBasename}-claude-config,target=/home/vscode/.claude,type=volume",
-    "source=${localEnv:HOME}/.config/gh,target=/home/vscode/.config/gh,type=bind,consistency=cached",
-    "source=${localEnv:HOME}/.dsh/.credentials.yaml,target=/home/vscode/.dsh/.credentials.yaml,type=bind,consistency=cached"
+    "source=${localWorkspaceFolderBasename}-qwen-config,target=/home/vscode/.qwen,type=volume",
+    "source=${localWorkspaceFolderBasename}-gh-config,target=/home/vscode/.config/gh,type=volume"
   ],
   "containerEnv": {
     "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
     "DEVCONTAINER": "true"
   },
-  "postCreateCommand": "git config --global credential.helper '!gh auth git-credential' && claude --version"
+  "postCreateCommand": "claude --version && qwen --version && pre-commit install && pre-commit install --hook-type commit-msg && bash meta-template/gh-login.sh"
 }
