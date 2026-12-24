@@ -32,7 +32,9 @@ PROJECT TYPES
                            editor on the host, tests/lint/export in a Debian build container
   --hybrid      C/C++ + Python bridge via Cython
                   Includes everything from --pure (both C++ and Python sides)
-  --platformio  Embedded firmware project (Arduino framework)
+  --platformio  Embedded firmware project
+  --arduino     PlatformIO: Arduino framework (the default)
+  --native      PlatformIO: the vendor's own SDK, without Arduino, in C
                   Requires a device flag (see below)
 
 PLATFORMIO DEVICES
@@ -46,10 +48,9 @@ PLATFORMIO DEVICES
     --esp32-s3-devkitc      ESP32-S3 DevKitC (Xtensa LX7, AI+IoT)
     --esp32-c3-devkitm      ESP32-C3 DevKitM (RISC-V, WiFi + BT)
     --esp32-c6-devkitc      ESP32-C6 DevKitC (RISC-V, WiFi 6 + Zigbee)
-    --esp32-h2-devkitm      ESP32-H2 DevKitM (RISC-V, Zigbee + Thread)
 
   ESP8266:
-    --esp8266-wemos-d1-mini Wemos D1 Mini (ESP8266, WiFi) — build only, no Wokwi
+    --esp8266-wemos-d1-mini Wemos D1 Mini (ESP8266, WiFi)
 
   Raspberry Pi:
     --rpi-pico              Raspberry Pi Pico (RP2040, dual-core ARM Cortex-M0+)
@@ -100,8 +101,24 @@ validate_path() {
     fi
 }
 
+# The name used inside code (CMake project and targets, the Python package): the
+# folder name when those accept it, its Docker-safe form when they do not.
+code_name() {
+    if [[ "$1" =~ ^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$ ]]; then
+        echo "$1"
+    else
+        docker_slug "$1"
+    fi
+}
+
 replace_placeholders() {
     local project_name="$1"
+    find . -type f \( -name "CMakeLists.txt*" -o -name "pyproject.toml.template" \) \
+        -exec sed -i "s|@PROJECT_NAME@|$CODE_NAME|g" {} +
+    # the profiling targets look for the binary by that name
+    if [ "$CODE_NAME" != "$project_name" ] && [ -f Makefile ]; then
+        sed -i "s|^BIN     ?= \$(PROJECT)$|BIN     ?= $CODE_NAME|" Makefile
+    fi
     find . -type f \( -name "*.in" -o -name "*.template" \) -exec sed -i "s|@PROJECT_NAME@|$project_name|g" {} \;
     find . -type f -name "*.in" -exec sh -c 'mv "$1" "$(dirname "$1")/$(basename "$1" .in)"' _ {} \;
     find . -type f -name "*.template" -exec sh -c 'mv "$1" "$(dirname "$1")/$(basename "$1" .template)"' _ {} \;
@@ -111,16 +128,160 @@ replace_placeholders() {
     done < <(find . -type f -name "*@PROJECT_NAME@*")
 }
 
+# The Pico without Arduino is a CMake project: PlatformIO's extension, its tasks
+# and the targets it lacks are replaced.
+adjust_pico_native_editor() {
+    require_python
+    python3 -I - "$DEST" <<'EDITOR'
+import json
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[1])
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save(path, data):
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+def swap(names):
+    return ["ms-vscode.cmake-tools" if n == "platformio.platformio-ide" else n for n in names]
+
+
+container = root / ".devcontainer" / "devcontainer.json"
+if container.exists():
+    data = load(container)
+    vscode = data.get("customizations", {}).get("vscode")
+    if vscode:
+        vscode["extensions"] = swap(vscode["extensions"])
+        settings = {k: v for k, v in vscode["settings"].items() if not k.startswith("platformio-ide.")}
+        settings["cmake.generator"] = "Ninja"
+        settings["cmake.buildDirectory"] = "${workspaceFolder}/build"
+        vscode["settings"] = settings
+    save(container, data)
+
+extensions = root / ".vscode" / "extensions.json"
+if extensions.exists():
+    data = load(extensions)
+    data["recommendations"] = swap(data["recommendations"])
+    save(extensions, data)
+
+tasks = root / ".vscode" / "tasks.json"
+if tasks.exists():
+    data = load(tasks)
+    data["tasks"] = [t for t in data["tasks"] if t.get("command") not in ("make test", "make update")]
+    save(tasks, data)
+EDITOR
+}
+
+# --native: the vendor's own SDK instead of Arduino. The commands stay the same;
+# the source, the framework and the simulator differ.
+apply_native_framework() {
+    local native="$TEMPLATE_BASE/platformio/native" kind framework
+    case "$FAMILY:$DEVICE" in
+        arduino:*) kind=avr; framework="" ;;
+        esp32:*)   kind=idf; framework="espidf" ;;
+        esp8266:*) kind=rtos8266; framework="esp8266-rtos-sdk" ;;
+        stm32:*)   kind=stm32; framework="stm32cube" ;;
+        pico:*)    kind=pico; framework="" ;;
+    esac
+    rm -f "$DEST/src/main.cpp"
+    cp "$native/$kind/main.c" "$DEST/src/"
+
+    # the comments about other Arduino-style frameworks no longer apply
+    sed -i "/^; \\(Alternative\\|or remove\\|framework\\|Note: FreeRTOS\\)/d" "$DEST/platformio.ini"
+
+    case "$kind" in
+        avr) sed -i '/^framework = /d' "$DEST/platformio.ini" ;;
+        idf)
+            sed -i "s|^framework = .*|framework = $framework|" "$DEST/platformio.ini"
+            cp "$native/idf/CMakeLists.txt" "$DEST/"
+            cp "$native/idf/src.CMakeLists.txt" "$DEST/src/CMakeLists.txt"
+            LED_PIN=2
+            ;;
+        pico)
+            cp "$native/pico/Makefile" "$native/pico/CMakeLists.txt" "$DEST/"
+            rm -f "$DEST/platformio.ini"
+            PICO_SDK=yes
+            EXTRA_PACKAGES=""
+            SIM_FIRMWARE="build/firmware.elf"
+            ;;
+        *) sed -i "s|^framework = .*|framework = $framework|" "$DEST/platformio.ini" ;;
+    esac
+
+    case "$DEVICE" in
+        esp32-devkit) SIM_ENGINE=qemu ;;
+        esp32-s2-saola)
+            SIM_ENGINE=none
+            SIM_WHY="LabWired crashes on the ESP-IDF startup of the ESP32-S2, and QEMU has no ESP32-S2."
+            ;;
+        esp32-c6-devkitc) SIM_ENGINE=qemu ;;
+        esp8266-wemos-d1-mini)
+            SIM_ENGINE=none
+            SIM_WHY="LabWired crashes on the ESP8266 RTOS SDK startup, and there is no other ESP8266 simulator."
+            ;;
+    esac
+    # the Pro Micro's blink pin and the Nano's are both PB5 in the native code
+}
+
+# Which simulator serves `make debug-in-sim`, and whether the image needs QEMU.
+set_debug_settings() {
+    DEBUG_ENGINE=labwired; DEBUG_WHY=""; QEMU_MACHINE=""; SIM_QEMU=""
+    DEBUG_SYMBOL=loop
+    if $NATIVE; then
+        DEBUG_SYMBOL=main
+        [ "$FAMILY" = esp32 ] && DEBUG_SYMBOL=app_main
+    fi
+    case "$DEVICE" in
+        arduino-*) DEBUG_ENGINE=simavr; EXTRA_PACKAGES="$EXTRA_PACKAGES simavr" ;;
+        esp32-devkit) DEBUG_ENGINE=qemu; QEMU_MACHINE=esp32; SIM_QEMU=xtensa ;;
+        esp32-s3-devkitc) DEBUG_ENGINE=qemu; QEMU_MACHINE=esp32s3; SIM_QEMU=xtensa ;;
+        esp32-c3-devkitm) DEBUG_ENGINE=qemu; QEMU_MACHINE=esp32c3; SIM_QEMU=riscv32 ;;
+        esp32-c6-devkitc) DEBUG_ENGINE=qemu; QEMU_MACHINE=esp32c6; SIM_QEMU=riscv32 ;;
+        esp32-s2-saola)
+            DEBUG_ENGINE=none
+            DEBUG_WHY="QEMU has no ESP32-S2, and LabWired's GDB server does not support its core."
+            ;;
+        esp8266-wemos-d1-mini)
+            DEBUG_ENGINE=none
+            DEBUG_WHY="no simulator offers GDB for the ESP8266."
+            ;;
+    esac
+}
+
 replace_board_placeholders() {
-    sed -i "s|@BOARD_ENV@|$BOARD_ENV|g" platformio.ini
-    sed -i "s|@PLATFORM@|$PLATFORM|g"   platformio.ini
-    sed -i "s|@BOARD@|$BOARD|g"         platformio.ini
+    if [ -f platformio.ini ]; then
+        sed -i "s|@BOARD_ENV@|$BOARD_ENV|g; s|@PLATFORM@|$PLATFORM|g; s|@BOARD@|$BOARD|g" platformio.ini
+    fi
+    sed -i "s|@LED_PIN@|$LED_PIN|g" src/main.c*
+    [ -f CMakeLists.txt ] && sed -i "s|@PROJECT_NAME@|$CODE_NAME|g" CMakeLists.txt
     find . -type f ! -name "*.json" -exec sed -i "s|@BOARD_NAME@|$BOARD_NAME|g" {} \;
-    if $HAS_WOKWI; then
-        sed -i "s|@WOKWI_BUILD@|$WOKWI_BUILD|g"     wokwi.toml
-        sed -i "s|@FIRMWARE_EXT@|$FIRMWARE_EXT|g"   wokwi.toml
-    else
-        rm -f wokwi.toml
+    if [ -f .devcontainer/Dockerfile ]; then
+        sed -i "s|@EXTRA_PACKAGES@|$EXTRA_PACKAGES|g; s|@SIM_ROM@|$SIM_ROM|g; s|@SIM_QEMU@|$SIM_QEMU|g; s|@PICO_SDK@|$PICO_SDK|g" .devcontainer/Dockerfile
+    fi
+    printf '# Simulator settings, read by scripts/sim.sh\nSIM_ENGINE="%s"\nSIM_FIRMWARE="%s"\nSIM_CHIP="%s"\nSIM_LED="%s"\nSIM_WHY="%s"\nDEBUG_ENGINE="%s"\nDEBUG_SYMBOL="%s"\nDEBUG_WHY="%s"\nQEMU_MACHINE="%s"\n' \
+        "$SIM_ENGINE" "$SIM_FIRMWARE" "$SIM_CHIP" "$SIM_LED" "$SIM_WHY" \
+        "$DEBUG_ENGINE" "$DEBUG_SYMBOL" "$DEBUG_WHY" "$QEMU_MACHINE" > sim/board.env
+    if $NATIVE; then
+        find . -maxdepth 1 -type f -name "*.md" -exec sed -i "s|C++ · Arduino · PlatformIO · Unity (tests)|C (or C++) · vendor SDK, no Arduino|" {} +
+        local note="## Without Arduino\n\nThe code in \`src/main.c\` uses the vendor's SDK. If you want C++, just rename\nthe file to \`main.cpp\`: it builds both ways.\n"
+        if [ "$SIM_ENGINE" = qemu ]; then
+            note+="\nOn the ESP32 \`make sim\` uses Espressif's QEMU, which checks the serial output\nonly: it does not report pin changes.\n"
+        elif [ "$SIM_ENGINE" = none ]; then
+            note+="\n\`make sim\` is not available for this board: ${SIM_WHY}\n"
+        fi
+        if [ "$FAMILY" = esp32 ]; then
+            note+="\\nThe first build writes \\\`sdkconfig.${BOARD_ENV}\\\` with the project settings of ESP-IDF:\\ncommit it. \\\`pio run -t menuconfig\\\` changes it.\\n"
+        fi
+        sed -i "s|^## Rules for AI Agents|${note}\n---\n\n## Rules for AI Agents|" "$PROJECT_NAME.md"
+        if [ "$FAMILY" = pico ]; then
+            sed -i -e '/^make test /d' -e 's|^Commands run in the project.*Platform versions are pinned in$|Commands run in the build container. `make debug` needs a debug probe.|' \
+                -e '/^`platformio.ini`\.$/d' "$PROJECT_NAME.md"
+        fi
     fi
 }
 
@@ -128,77 +289,104 @@ set_board_metadata() {
     case "$DEVICE" in
         arduino-nano)
             FAMILY="arduino"; BOARD="nanoatmega328"; BOARD_ENV="nanoatmega328"
-            PLATFORM="atmelavr"; BOARD_NAME="Arduino Nano"
-            WOKWI_BUILD="nanoatmega328new"; FIRMWARE_EXT="hex"; HAS_WOKWI=true
-            DEVCONTAINER="base"
+            PLATFORM="atmelavr@5.3.0"; BOARD_NAME="Arduino Nano"; LED_PIN="LED_BUILTIN"
+            SIM_CHIP="atmega328p"; SIM_LED="portb:5"; SIM_ROM=""
+            EXTRA_PACKAGES=""
             ;;
         arduino-pro-micro)
             FAMILY="arduino"; BOARD="sparkfun_promicro16"; BOARD_ENV="sparkfun_promicro16"
-            PLATFORM="atmelavr"; BOARD_NAME="Arduino Pro Micro"
-            WOKWI_BUILD="leonardo"; FIRMWARE_EXT="hex"; HAS_WOKWI=true
-            DEVCONTAINER="base"
+            PLATFORM="atmelavr@5.3.0"; BOARD_NAME="Arduino Pro Micro"; LED_PIN="9"
+            SIM_CHIP="atmega32u4"; SIM_LED="portb:5"; SIM_ROM=""
+            EXTRA_PACKAGES=""
             ;;
         esp32-devkit)
             FAMILY="esp32"; BOARD="esp32dev"; BOARD_ENV="esp32dev"
-            PLATFORM="espressif32"; BOARD_NAME="ESP32 DevKit V1"
-            WOKWI_BUILD="esp32dev"; FIRMWARE_EXT="bin"; HAS_WOKWI=true
-            DEVCONTAINER="base"
+            PLATFORM="espressif32@9.0.0"; BOARD_NAME="ESP32 DevKit V1"; LED_PIN="2"
+            SIM_CHIP="esp32"; SIM_LED="gpio:2"; SIM_ROM=""
+            EXTRA_PACKAGES=""
             ;;
         esp32-s2-saola)
             FAMILY="esp32"; BOARD="esp32-s2-saola-1"; BOARD_ENV="esp32-s2-saola-1"
-            PLATFORM="espressif32"; BOARD_NAME="ESP32-S2 Saola"
-            WOKWI_BUILD="esp32-s2-saola-1"; FIRMWARE_EXT="bin"; HAS_WOKWI=true
-            DEVCONTAINER="base"
+            PLATFORM="espressif32@9.0.0"; BOARD_NAME="ESP32-S2 Saola"; LED_PIN="2"
+            SIM_CHIP="esp32s2-arduino"; SIM_LED="gpio:2"; SIM_ROM="esp32s2:rev0"
+            EXTRA_PACKAGES=""
             ;;
         esp32-s3-devkitc)
             FAMILY="esp32"; BOARD="esp32-s3-devkitc-1"; BOARD_ENV="esp32-s3-devkitc-1"
-            PLATFORM="espressif32"; BOARD_NAME="ESP32-S3 DevKitC"
-            WOKWI_BUILD="esp32-s3-devkitc-1"; FIRMWARE_EXT="bin"; HAS_WOKWI=true
-            DEVCONTAINER="base"
+            PLATFORM="espressif32@9.0.0"; BOARD_NAME="ESP32-S3 DevKitC"; LED_PIN="2"
+            SIM_CHIP="esp32s3"; SIM_LED="gpio:2"; SIM_ROM="esp32s3:rev0"
+            EXTRA_PACKAGES=""
             ;;
         esp32-c3-devkitm)
             FAMILY="esp32"; BOARD="esp32-c3-devkitm-1"; BOARD_ENV="esp32-c3-devkitm-1"
-            PLATFORM="espressif32"; BOARD_NAME="ESP32-C3 DevKitM"
-            WOKWI_BUILD="esp32-c3-devkitm-1"; FIRMWARE_EXT="bin"; HAS_WOKWI=true
-            DEVCONTAINER="base"
+            PLATFORM="espressif32@9.0.0"; BOARD_NAME="ESP32-C3 DevKitM"; LED_PIN="2"
+            SIM_CHIP="esp32c3"; SIM_LED="gpio:2"; SIM_ROM="esp32c3:rev3"
+            EXTRA_PACKAGES=""
             ;;
         esp32-c6-devkitc)
             FAMILY="esp32"; BOARD="esp32-c6-devkitc-1"; BOARD_ENV="esp32-c6-devkitc-1"
-            PLATFORM="espressif32"; BOARD_NAME="ESP32-C6 DevKitC"
-            WOKWI_BUILD="esp32-c6-devkitc-1"; FIRMWARE_EXT="bin"; HAS_WOKWI=true
-            DEVCONTAINER="base"
-            ;;
-        esp32-h2-devkitm)
-            FAMILY="esp32"; BOARD="esp32-h2-devkitm-1"; BOARD_ENV="esp32-h2-devkitm-1"
-            PLATFORM="espressif32"; BOARD_NAME="ESP32-H2 DevKitM"
-            WOKWI_BUILD="esp32-h2-devkitm-1"; FIRMWARE_EXT="bin"; HAS_WOKWI=true
-            DEVCONTAINER="base"
+            PLATFORM="espressif32@9.0.0"; BOARD_NAME="ESP32-C6 DevKitC"; LED_PIN="2"
+            SIM_CHIP="esp32c6"; SIM_LED="gpio:2"; SIM_ROM="esp32c6:rev0"
+            EXTRA_PACKAGES=""
             ;;
         esp8266-wemos-d1-mini)
             FAMILY="esp8266"; BOARD="d1_mini"; BOARD_ENV="d1_mini"
-            PLATFORM="espressif8266"; BOARD_NAME="Wemos D1 Mini"
-            WOKWI_BUILD=""; FIRMWARE_EXT=""; HAS_WOKWI=false
-            DEVCONTAINER="base"
+            PLATFORM="espressif8266@4.2.1"; BOARD_NAME="Wemos D1 Mini"; LED_PIN="LED_BUILTIN"
+            SIM_CHIP="esp8266"; SIM_LED="gpio:2"; SIM_ROM=""
+            EXTRA_PACKAGES=""
             ;;
         rpi-pico)
             FAMILY="pico"; BOARD="pico"; BOARD_ENV="pico"
-            PLATFORM="raspberrypi"; BOARD_NAME="Raspberry Pi Pico"
-            WOKWI_BUILD="pico"; FIRMWARE_EXT="bin"; HAS_WOKWI=true
-            DEVCONTAINER="pico"
+            PLATFORM="raspberrypi@1.20.0"; BOARD_NAME="Raspberry Pi Pico"; LED_PIN="LED_BUILTIN"
+            SIM_CHIP="rp2040"; SIM_LED="sio:25"; SIM_ROM=""
+            EXTRA_PACKAGES="picotool"
             ;;
         stm32f411-blackpill)
             FAMILY="stm32"; BOARD="blackpill_f411ce"; BOARD_ENV="blackpill_f411ce"
-            PLATFORM="ststm32"; BOARD_NAME="STM32F411 Black Pill"
-            WOKWI_BUILD="blackpill_f411ce"; FIRMWARE_EXT="bin"; HAS_WOKWI=true
-            DEVCONTAINER="stm32"
+            PLATFORM="ststm32@20.1.0"; BOARD_NAME="STM32F411 Black Pill"; LED_PIN="LED_BUILTIN"
+            SIM_CHIP="stm32f411ceu6"; SIM_LED="gpioc:13"; SIM_ROM=""
+            EXTRA_PACKAGES="stlink-tools gdb-multiarch"
             ;;
         stm32f103-bluepill)
             FAMILY="stm32"; BOARD="bluepill_f103c8"; BOARD_ENV="bluepill_f103c8"
-            PLATFORM="ststm32"; BOARD_NAME="STM32F103 Blue Pill"
-            WOKWI_BUILD="bluepill_f103c8"; FIRMWARE_EXT="bin"; HAS_WOKWI=true
-            DEVCONTAINER="stm32"
+            PLATFORM="ststm32@20.1.0"; BOARD_NAME="STM32F103 Blue Pill"; LED_PIN="LED_BUILTIN"
+            SIM_CHIP="stm32f103"; SIM_LED="gpioc:13"; SIM_ROM=""
+            EXTRA_PACKAGES="stlink-tools gdb-multiarch"
             ;;
     esac
+}
+
+# Docker image and volume names allow a few characters only, while a folder can
+# be called anything. Latin names stay as they are (in lower case), Russian
+# letters are transliterated, everything else becomes a hyphen.
+docker_slug() {
+    python3 -I - "$1" <<'SLUG'
+import re
+import sys
+
+table = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+                 "a b v g d e yo zh z i y k l m n o p r s t u f kh ts ch sh shch - y - e yu ya".split()))
+table["ъ"] = table["ь"] = ""
+name = sys.argv[1].lower().translate(str.maketrans(table))
+name = re.sub(r"[^a-z0-9_]+", "-", name)
+name = re.sub(r"[-_]*-[-_]*", "-", name)  # "_-" is not a valid separator
+name = re.sub(r"_{3,}", "__", name)
+print(name.strip("-_") or "project")
+SLUG
+}
+
+# The image name is stored for make and run.sh; the Dev Container's volumes get
+# the same short name instead of the folder's.
+write_docker_names() {
+    local slug
+    require_python
+    slug=$(docker_slug "$1")
+    if [ -f mk/common.mk ]; then
+        echo "${slug}-dev" > mk/image-name
+    fi
+    if [ -f .devcontainer/devcontainer.json ]; then
+        sed -i "s|source=\${localWorkspaceFolderBasename}-|source=${slug}-|g" .devcontainer/devcontainer.json
+    fi
 }
 
 create_agent_symlinks() {
@@ -376,7 +564,7 @@ elif [[ "$1" == "--help" ]] || [[ "$1" == "-h" ]]; then
     show_usage 0
 fi
 
-DEST_ARG="${@: -1}"
+DEST_ARG="${!#}"
 validate_path "$DEST_ARG"
 set -- "${@:1:$(($#-1))}"
 
@@ -385,6 +573,8 @@ LANG_TYPE=""
 PURE=false
 HYBRID=false
 PLATFORMIO=false
+NATIVE=false
+ARDUINO=false
 DEVICE=""
 DEV_CONTAINER=false
 HOST_NETWORK=true
@@ -417,6 +607,14 @@ while [[ $# -gt 0 ]]; do
             HYBRID=true
             shift
             ;;
+        --arduino)
+            ARDUINO=true
+            shift
+            ;;
+        --native)
+            NATIVE=true
+            shift
+            ;;
         --platformio)
             PLATFORMIO=true
             shift
@@ -447,10 +645,6 @@ while [[ $# -gt 0 ]]; do
             ;;
         --esp32-c6-devkitc)
             DEVICE="esp32-c6-devkitc"
-            shift
-            ;;
-        --esp32-h2-devkitm)
-            DEVICE="esp32-h2-devkitm"
             shift
             ;;
         --esp8266-wemos-d1-mini)
@@ -546,6 +740,15 @@ else
     show_usage
 fi
 
+if $NATIVE && $ARDUINO; then
+    echo "Error: choose one of --arduino and --native"
+    show_usage
+fi
+if { $NATIVE || $ARDUINO; } && ! $PLATFORMIO; then
+    echo "Error: --arduino and --native are only for --platformio"
+    show_usage
+fi
+
 # Validate template exists
 if [ ! -d "$TEMPLATE" ]; then
     echo "Error: Template not found: $TEMPLATE"
@@ -561,7 +764,25 @@ fi
 echo "Creating project: $PROJECT_NAME"
 mkdir -p "$DEST"
 CREATED=true
-cp -r "$TEMPLATE/." "$DEST/"
+cp -R "$TEMPLATE/." "$DEST/"
+
+# A PlatformIO project is the family folder plus the files shared by all boards.
+if $PLATFORMIO; then
+    pio="$TEMPLATE_BASE/platformio"
+    mkdir -p "$DEST/.devcontainer" "$DEST/.github/workflows" "$DEST/scripts" "$DEST/src" "$DEST/sim"
+    cp "$pio/devcontainers/"{Dockerfile,devcontainer.json,run.sh,esp-rom.py} "$DEST/.devcontainer/"
+    cp -R "$pio/.vscode" "$DEST/"
+    cp "$pio/"{Makefile,.clang-format,.editorconfig,.pre-commit-config.yaml,.gitignore.template} "$DEST/"
+    cp "$pio/scripts/sim.sh" "$DEST/scripts/"
+    cp "$pio/src/main.cpp" "$DEST/src/"
+    cp "$pio/project-ci.yml" "$DEST/.github/workflows/ci.yml"
+    SIM_ENGINE=labwired; SIM_WHY=""; PICO_SDK=no
+    SIM_FIRMWARE=".pio/build/$BOARD_ENV/firmware.elf"
+    if $NATIVE; then
+        apply_native_framework
+    fi
+    set_debug_settings
+fi
 
 # Templates driven by a Makefile share one common.mk (single source of truth in
 # meta-template); it is copied in as mk/common.mk.
@@ -570,21 +791,14 @@ if [ -f "$DEST/Makefile" ] && grep -q 'mk/common.mk' "$DEST/Makefile"; then
     cp "$TEMPLATES_DIR/meta-template/common.mk" "$DEST/mk/common.mk"
 fi
 
-# For PlatformIO, also copy family devcontainer, shared .vscode and shared files
-if $PLATFORMIO; then
-    cp -r "$TEMPLATE_BASE/platformio/devcontainers/$DEVCONTAINER/." "$DEST/.devcontainer"
-    cp "$TEMPLATE_BASE/platformio/devcontainers/run.sh" "$DEST/.devcontainer/run.sh"
-    cp -r "$TEMPLATE_BASE/platformio/.vscode" "$DEST/"
-    cp "$TEMPLATE_BASE/platformio/.editorconfig" "$DEST/"
-    cp "$TEMPLATE_BASE/platformio/.pre-commit-config.yaml" "$DEST/"
-    cp "$TEMPLATE_BASE/platformio/.gitignore.template" "$DEST/"
-    mkdir -p "$DEST/.github/workflows"
-    cp "$TEMPLATE_BASE/platformio/project-ci.yml" "$DEST/.github/workflows/ci.yml"
+# The Dev Container's GitHub sign-in prompt, also shared through meta-template.
+if grep -qs 'gh-login.sh' "$DEST/.devcontainer/devcontainer.json"; then
+    cp "$TEMPLATES_DIR/meta-template/gh-login.sh" "$DEST/.devcontainer/gh-login.sh"
 fi
 
 # Dev Container is opt-in; by default keep only the build container (Dockerfile)
 if ! $DEV_CONTAINER; then
-    rm -f "$DEST/.devcontainer/devcontainer.json"
+    rm -f "$DEST/.devcontainer/devcontainer.json" "$DEST/.devcontainer/gh-login.sh"
 fi
 
 # No Docker at all: drop the container and run every task on the host
@@ -601,9 +815,16 @@ if $NO_VSCODE; then
     strip_vscode_customization "$DEST/.devcontainer/devcontainer.json"
 fi
 
+# after the flags above, when .devcontainer/ and .vscode/ have their final shape
+if $PLATFORMIO && $NATIVE && [ "$FAMILY" = pico ]; then
+    adjust_pico_native_editor
+fi
+
 cd "$DEST" || exit 1
 
 # Replace placeholders
+require_python
+CODE_NAME=$(code_name "$PROJECT_NAME")
 replace_placeholders "$PROJECT_NAME"
 if $PLATFORMIO; then
     replace_board_placeholders
@@ -612,12 +833,15 @@ fi
 # Create AI agent symlinks
 create_agent_symlinks "$PROJECT_NAME"
 
-# Virtual environments
-if { [ "$LANG_TYPE" = "c-cpp" ] && [ "$HYBRID" = "true" ]; } || \
-   { [ "$LANG_TYPE" = "python" ] && [ "$PURE" = "true" ]; }; then
+write_docker_names "$PROJECT_NAME"
+
+# Virtual environments. The Python template works inside its build container, so
+# a host environment is created only when there is no container.
+if $NO_CONTAINER && { { [ "$LANG_TYPE" = "c-cpp" ] && [ "$HYBRID" = "true" ]; } || \
+   { [ "$LANG_TYPE" = "python" ] && [ "$PURE" = "true" ]; }; }; then
     if command -v uv &>/dev/null; then
         echo "Creating virtual environment with uv..."
-        uv sync
+        uv sync --extra dev
     else
         echo "Creating virtual environment .venv..."
         python -m venv .venv
@@ -627,33 +851,41 @@ if { [ "$LANG_TYPE" = "c-cpp" ] && [ "$HYBRID" = "true" ]; } || \
     fi
 fi
 
-# Git
-init_git
-
-# Container image: build it at creation unless a Dev Container was requested
+# Container image (before the first commit, which includes what it creates):
+# build it at creation unless a Dev Container was requested
 # (a Dev Container builds its own image when it opens).
 if ! $DEV_CONTAINER && [ -f .devcontainer/Dockerfile ]; then
+    rebuild_hint="the VS Code task 'Container: build image'"
+    [ -f mk/common.mk ] && rebuild_hint="make image"
     if command -v docker &>/dev/null; then
         NET_FLAG=""
         if $HOST_NETWORK; then NET_FLAG="--network=host"; fi
-        echo "Building container image '${PROJECT_NAME}-dev' (may take a few minutes)..."
-        # Makefile-driven templates (Godot) build through their own `make image`
-        # because the build context is the project root, not .devcontainer/.
-        if [ "$LANG_TYPE" = "godot" ]; then
+        echo "Building container image '$(cat mk/image-name 2>/dev/null || echo "${PROJECT_NAME}-dev")' (may take a few minutes)..."
+        # Makefile-driven templates build through their own `make image`, which
+        # knows the build context, the stage and the build arguments.
+        if [ -f mk/common.mk ]; then
             build_cmd=(make image NETWORK="$NET_FLAG")
+            rebuild_hint="make image"
         else
-            build_cmd=(docker build $NET_FLAG -t "${PROJECT_NAME}-dev" .devcontainer/)
+            build_cmd=(docker build ${NET_FLAG:+"$NET_FLAG"} -t "${PROJECT_NAME}-dev" .devcontainer/)
         fi
-        if ! "${build_cmd[@]}"; then
+        if "${build_cmd[@]}"; then
+            # the exact dependency versions belong in the first commit; uv is in the image
+            if [ -f pyproject.toml ] && ! bash .devcontainer/run.sh 'uv lock'; then
+                echo "Warning: 'uv lock' failed - commit uv.lock after the first 'make sync' or 'make test'."
+            fi
+        else
             echo "Warning: image build failed."
             echo "The project was created, but nothing can be built until the image exists."
-            echo "Rebuild it with the VS Code task 'Container: build image'."
+            echo "Rebuild it with:  $rebuild_hint"
         fi
     else
-        echo "Warning: docker not found - build the image later via the VS Code task 'Container: build image'."
+        echo "Warning: docker not found - build the image later with:  $rebuild_hint"
     fi
 fi
 
+# Git
+init_git
 
 # ========================================
 # Tips
@@ -666,9 +898,19 @@ echo ""
 if [ "$LANG_TYPE" = "c-cpp" ]; then
     if $PLATFORMIO; then
         echo "Tips for PlatformIO:"
-        echo "   pio run"
-        echo "   pio run -t upload"
-        echo "   pio device monitor"
+        echo "   make help      # every command"
+        echo "   make sim       # build and run it in the simulator"
+        echo "   make flash     # flash the board and open the monitor"
+        if $NATIVE && [ "$FAMILY" = esp32 ]; then
+            echo "After the first build commit sdkconfig.${BOARD_ENV} (the ESP-IDF settings)."
+        fi
+        echo "   make lint      # all checks"
+    elif [ -f mk/common.mk ]; then
+        echo "Tips for C/C++:"
+        echo "   make help      # every command"
+        echo "   make test      # build and run the tests, in the container"
+        echo "   make lint      # all checks"
+        echo "   make hooks     # install git hooks (once)"
     else
         echo "Tips for C/C++:"
         echo "   cmake --preset linux-debug && cmake --build --preset linux-debug"
@@ -678,8 +920,10 @@ fi
 
 if [ "$LANG_TYPE" = "python" ]; then
     echo "Tips for Python:"
-    echo "   source .venv/bin/activate"
-    echo "   pytest tests/"
+    echo "   make help      # every command"
+    echo "   make test      # tests, in the container"
+    echo "   make lint      # all checks"
+    echo "   make hooks     # install git hooks (once)"
 fi
 
 if [ "$LANG_TYPE" = "godot" ]; then
