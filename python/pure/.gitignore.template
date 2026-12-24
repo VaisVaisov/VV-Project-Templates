@@ -65,11 +65,8 @@ coverage.xml
 .hypothesis/
 .pytest_cache/
 
-# pyenv
-.python-version
-
 # Sphinx
-docs/_build/
+docs/python/_build/
 
 # Jupyter Notebook
 .ipynb_checkpoints
@@ -78,22 +75,6 @@ docs/_build/
 .mypy_cache/
 .dmypy.json
 dmypy.json
-
-# ===================================
-# === Cython ===
-# ===================================
-# Generated C files
-cython/*.c
-cython/*.cpp
-cython/*.cc
-cython/*.cxx
-
-# Cython-compiled Python modules
-cython/*.so
-
-# Cython build directories
-cython/cython_build/
-cython/build/
 
 # ===================================
 # === Secrets / Keys ===
@@ -128,3 +109,9 @@ keys/
 
 # Local configs
 .local/
+
+# Build container: environment, caches and Python builds (see run.sh)
+.cache/
+
+# Profiler results
+profiles/

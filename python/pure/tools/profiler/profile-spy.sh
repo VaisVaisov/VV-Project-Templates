@@ -5,8 +5,16 @@
 
 ROOT="$(git rev-parse --show-toplevel)"
 SCRIPT="${1:-$ROOT/src/main.py}"
+OUT="$ROOT/profiles/pyspy.svg"
 mkdir -p "$ROOT/profiles"
+: >"$OUT"
 
-py-spy record -o "$ROOT/profiles/pyspy.svg" -- python "$SCRIPT"
+py-spy record -o "$OUT" -- python "$SCRIPT"
 
-echo "Saved: profiles/pyspy.svg — open in browser"
+if [ -s "$OUT" ]; then
+    echo "Saved: profiles/pyspy.svg — open in browser"
+else
+    rm -f "$OUT"
+    echo "No flame graph: py-spy took no samples (see its message above)."
+    echo "A program that finishes instantly cannot be sampled."
+fi

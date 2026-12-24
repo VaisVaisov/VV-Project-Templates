@@ -25,7 +25,7 @@ labels: bug
 ## Environment
 
 - OS:
-- Compiler:
+- Python version:
 - Version/commit:
 
 ## Additional context

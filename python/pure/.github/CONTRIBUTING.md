@@ -4,22 +4,24 @@ Thank you for contributing to this Python project template!
 
 ## Getting Started
 
+Everything runs through `make` (`make help` lists every command). You need
+`make`, `git` and Docker; Python and the tools live in the build container.
+
 ```sh
-# Clone and set up the dev environment
 git clone <your-fork>
 cd <project>
-uv sync
-pre-commit install
+make hooks      # install the git hooks (once, needs pre-commit and uv)
+make test
 ```
 
 ## Workflow
 
 1. Create a branch: `git checkout -b feat/my-feature`
-2. Make changes, write tests
-3. Run checks locally:
+2. Make changes, write tests (`test/python/test_*.py`)
+3. Run the checks locally:
    ```sh
-   pre-commit run --all-files
-   uv run pytest --cov
+   make lint
+   make cov
    ```
 4. Commit using [Conventional Commits](https://www.conventionalcommits.org/)
 5. Open a Pull Request
@@ -37,14 +39,9 @@ chore: maintenance tasks
 
 ## Code Style
 
-This project uses `ruff` (linting + formatting), `mypy` (type checking), and `pylint`. All checks run via pre-commit.
-
-## Running Tests
-
-```sh
-uv run pytest --cov=src --cov-report=term-missing
-```
+`ruff` (linting and formatting) and `mypy` (type checking). `make fmt` formats
+the code, `make lint` runs every check (the same hooks CI runs).
 
 ## Questions
 
-Open an [Issue](../../issues) or [Discussion](../../discussions).
+Open an [Issue](../../issues).

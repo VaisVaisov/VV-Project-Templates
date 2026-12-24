@@ -1,9 +1,14 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "@PROJECT_NAME@"
 # ADAPT: Set your version, description, and Python requirement
 version = "0.0.0"
 description = ""
-requires-python = ">=3.10"
+# Lowest supported version. The one you develop on is in .python-version.
+requires-python = ">=3.12"
 # ADAPT: Add your project's runtime dependencies
 dependencies = [
     # "example",
@@ -15,9 +20,8 @@ dev = [
     "pytest",
     "pytest-cov",
     "snakeviz",
-    "ruff",
-    "pylint",
-    "mypy",
+    "ruff==0.17.8",
+    "mypy==2.5.0",
     "py-spy",
     "sphinx",
     "furo",
@@ -28,17 +32,20 @@ dev = [
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "C4", "RUF"]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "PL", "RUF"]
 ignore = ["E203"]
 
 [tool.ruff.format]
 quote-style = "double"
 
 [tool.mypy]
+files = ["src", "test", "tools"]
+mypy_path = "src"
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["test/python"]
+pythonpath = ["src"]
 
 [tool.coverage.run]
 source = ["src"]

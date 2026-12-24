@@ -1,27 +1,28 @@
-import tracemalloc
 import sys
-import os
+import tracemalloc
+from pathlib import Path
 
-sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src"))
-from main import run_main
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.append(str(ROOT / "src"))
+
+from main import run_main  # noqa: E402
+
+TOP = 10
 
 
-def profile():
-    output_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../profiles")
-    os.makedirs(output_dir, exist_ok=True)
+def profile() -> None:
+    output_dir = ROOT / "profiles"
+    output_dir.mkdir(exist_ok=True)
 
     tracemalloc.start()
     run_main()
-    snapshot = tracemalloc.take_snapshot()
-    stats = snapshot.statistics("lineno")
+    stats = tracemalloc.take_snapshot().statistics("lineno")
 
-    output_file = os.path.join(output_dir, "memory_stats.txt")
-    with open(output_file, "w") as f:
-        for stat in stats:
-            f.write(str(stat) + "\n")
+    output_file = output_dir / "memory_stats.txt"
+    output_file.write_text("".join(f"{stat}\n" for stat in stats))
 
-    print("=== Top 10 memory allocations ===")
-    for stat in stats[:10]:
+    print(f"=== Top {TOP} memory allocations ===")
+    for stat in stats[:TOP]:
         print(stat)
     print(f"\nSaved: {output_file}")
 

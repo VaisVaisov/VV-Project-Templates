@@ -10,7 +10,7 @@
 
 <!-- ADAPT: Describe your project in 2-3 sentences -->
 
-**Tech stack:** Python · pytest · Sphinx
+**Tech stack:** Python (`.python-version`) · uv · pytest · ruff · mypy · Sphinx · Docker (Debian 13)
 
 ---
 
@@ -20,21 +20,30 @@
 
 ```
 @PROJECT_NAME@/
-├── src/            ← source modules
-├── test/python/    ← pytest
-└── docs/python/    ← Sphinx
+├── src/              ← source modules (entry point: src/main.py)
+├── test/python/      ← pytest
+├── docs/python/      ← Sphinx
+├── tools/profiler/   ← cProfile, tracemalloc, py-spy
+├── .python-version   ← the Python you develop on
+└── Makefile          ← the single entry point
 ```
 
 ---
 
 ## Build & Test
 
-```bash
-# Install dependencies
-uv sync
+Everything goes through `make` (run `make help`); the work happens in the build
+container.
 
-# Tests
-python -m pytest test/python -v
+```bash
+make test               # pytest
+make test PYTHON=3.12   # on another Python version
+make cov                # with coverage
+make lint               # every check: ruff, mypy, shellcheck, secrets
+make fmt                # format
+make docs               # Sphinx
+make build              # sdist and wheel
+make hooks              # install git hooks (once, on the host)
 ```
 
 ---

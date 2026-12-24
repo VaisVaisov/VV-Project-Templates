@@ -1,11 +1,9 @@
-project = '@PROJECT_NAME@'
+project = "@PROJECT_NAME@"
 # ADAPT: Set your name and update the year
-copyright = '20XX, Project Author'
-author = 'Project Author'
+copyright = "20XX, Project Author"
+author = "Project Author"
 
-extensions = ['sphinx.ext.autodoc', 'sphinx.ext.viewcode']
-templates_path = ['_templates']
+extensions = ["sphinx.ext.autodoc", "sphinx.ext.viewcode"]
 exclude_patterns = []
 
-html_theme = 'furo'
-html_static_path = ['_static']
+html_theme = "furo"

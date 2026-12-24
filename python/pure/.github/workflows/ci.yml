@@ -1,133 +1,100 @@
-name: CI Pipeline
+name: CI
 
 on: [push, pull_request]
 
+permissions:
+  contents: read
+
+# The runner is only a shell for Docker and make: the work happens inside the
+# Debian 13 build container (make image), exactly as on your machine. Third-party
+# actions are pinned to a commit SHA; the version is in the comment next to it.
 jobs:
   lint:
-    runs-on: ubuntu-latest
-    container: archlinux:latest
+    runs-on: ubuntu-26.04
     steps:
-    - name: Setup Arch Linux
-      run: |
-        pacman -Syu --noconfirm git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-    - uses: actions/checkout@v6
+      - name: Build the build container
+        run: make image
 
-    - name: Install dependencies
-      run: |
-        pacman -Sy --noconfirm python python-pre-commit nodejs npm
+      - name: Run all checks
+        run: make lint
 
-    - name: Run pre-commit checks
-      run: pre-commit run --all-files
+      - name: Show the pre-commit log
+        if: failure()
+        run: cat .cache/pre-commit/pre-commit.log || true
 
   test:
-    runs-on: ubuntu-latest
-    container: archlinux:latest
-    needs: lint
-    steps:
-    - name: Setup Arch Linux
-      run: |
-        pacman -Syu --noconfirm git
-
-    - uses: actions/checkout@v6
-
-    - name: Install dependencies
-      run: |
-        pacman -Sy --noconfirm python python-pip uv python-sphinx
-
-    - name: Install Python dependencies
-      run: uv sync
-
-    - name: Run tests with coverage
-      run: |
-        if [ -d "test/python" ]; then
-          python -m pytest test/python -v --cov --cov-report=xml --cov-report=term
-        fi
-
-    - name: Coverage summary
-      if: always()
-      run: |
-        if [ -f coverage.xml ]; then
-          echo "## Coverage Report" >> $GITHUB_STEP_SUMMARY
-          python -m pytest test/python --cov --cov-report=term-missing 2>/dev/null \
-            | grep -E "^(TOTAL|src)" >> $GITHUB_STEP_SUMMARY || true
-        fi
-
-    - name: Upload Python coverage report
-      uses: actions/upload-artifact@v7
-      with:
-        name: python-coverage
-        path: coverage.xml
-
-    - name: PR coverage comment
-      if: github.event_name == 'pull_request'
-      uses: MishaKav/pytest-coverage-comment@main
-      with:
-        pytest-xml-coverage-path: coverage.xml
-
-    - name: Generate coverage badge
-      if: github.ref == 'refs/heads/main'
-      run: |
-        if [ -f coverage.xml ]; then
-          mkdir -p docs/_site/badges
-          genbadge coverage -i coverage.xml -o docs/_site/badges/coverage.svg
-        fi
-
-    - name: Generate documentation
-      run: |
-        cd docs/python
-        sphinx-apidoc -o . ../../src --force
-        make html
-
-    - name: Publish documentation to GitHub Pages
-      if: github.ref == 'refs/heads/main'
-      run: |
-        pacman -Sy --noconfirm openssh
-        mkdir -p docs/_site
-        cp -r docs/python/_build/html docs/_site/python
-        git config --local user.email "action@github.com"
-        git config --local user.name "GitHub Action"
-        git add docs/_site
-        git commit -m "Auto-update documentation" || exit 0
-        git subtree push --prefix docs/_site origin gh-pages
-
-  test-matrix:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: lint
     strategy:
       matrix:
-        python-version: ['3.10', '3.11', '3.12', '3.13']
+        python-version: ['3.12', '3.13', '3.14', '3.15']
     steps:
-    - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ matrix.python-version }}
-
-    - name: Install uv
-      run: pip install uv
-
-    - name: Install dependencies
-      run: uv sync
-
-    - name: Run tests
-      run: |
-        if [ -d "test/python" ]; then
-          python -m pytest test/python -v
-        fi
+      - name: Run the tests
+        run: make test PYTHON=${{ matrix.python-version }}
 
   security:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: lint
     steps:
-    - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-    - name: Run Trivy security scan
-      uses: aquasecurity/trivy-action@master
-      with:
-        scan-type: 'fs'
-        scan-ref: '.'
-        severity: 'HIGH,CRITICAL'
-        exit-code: '1'
-        ignore-unfixed: true
+      - name: Trivy file system scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+
+  coverage-docs:
+    runs-on: ubuntu-26.04
+    needs: test
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # credentials are kept: the last step pushes the gh-pages branch
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Tests with coverage, badge and documentation
+        run: |
+          make cov
+          make badge
+          make docs
+
+      - name: Upload the coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-coverage
+          path: coverage.xml
+
+      - name: Coverage comment on the pull request
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: MishaKav/pytest-coverage-comment@4cfb48edc8f875ac019afdcfd97c48d78ad2b723 # v1.13.1
+        with:
+          pytest-xml-coverage-path: coverage.xml
+
+      - name: Publish to GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p docs/_site
+          rm -rf docs/_site/python
+          cp -r docs/python/_build/html docs/_site/python
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add -f docs/_site
+          git commit -m "Auto-update documentation" || exit 0
+          git subtree push --prefix docs/_site origin gh-pages

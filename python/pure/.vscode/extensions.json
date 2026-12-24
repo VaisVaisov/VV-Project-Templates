@@ -1,9 +1,9 @@
 {
     "recommendations": [
         "anthropic.claude-code",
-        "Alibaba-Cloud.tongyi-lingma",
-        "HarcoChen.dsh-vsc-integration",
+        "ms-vscode-remote.remote-containers",
         "ms-python.python",
+        "charliermarsh.ruff",
         "ms-python.vscode-pylance",
         "ms-python.debugpy",
         "ms-python.vscode-python-envs",

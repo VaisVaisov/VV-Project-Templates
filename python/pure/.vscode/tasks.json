@@ -26,21 +26,161 @@
       }
     },
     {
-      "label": "DSH YOLO",
+      "label": "Show all make commands",
       "type": "shell",
-      "command": "DSH_PERMISSION_MODE=danger-full-access dsh @DSH_TUI_PROFILE@",
+      "command": "make help",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
-        "panel": "new",
-        "clear": false,
-        "focus": true
+        "panel": "shared",
+        "clear": true,
+        "focus": false
       }
     },
     {
-      "label": "Run pre-commit (all files)",
+      "label": "Sync dependencies (uv)",
       "type": "shell",
-      "command": "pre-commit run --all-files",
+      "command": "make sync",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Run tests",
+      "type": "shell",
+      "command": "make test",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Run tests with coverage",
+      "type": "shell",
+      "command": "make cov",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Lint: run all checks (pre-commit)",
+      "type": "shell",
+      "command": "make lint",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Format code",
+      "type": "shell",
+      "command": "make fmt",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Build documentation",
+      "type": "shell",
+      "command": "make docs",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Build sdist and wheel",
+      "type": "shell",
+      "command": "make build",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Profile: cProfile",
+      "type": "shell",
+      "command": "make profile-cpu",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Profile: memory",
+      "type": "shell",
+      "command": "make profile-mem",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Profile: py-spy",
+      "type": "shell",
+      "command": "make profile-spy",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Profile: run all",
+      "type": "shell",
+      "command": "make profile",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Install git hooks",
+      "type": "shell",
+      "command": "make hooks",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -52,7 +192,7 @@
     {
       "label": "Update pre-commit hooks",
       "type": "shell",
-      "command": "pre-commit autoupdate",
+      "command": "make update-hooks",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -64,19 +204,7 @@
     {
       "label": "Container: build image",
       "type": "shell",
-      "command": "docker build --network=host -t ${workspaceFolderBasename}-dev .devcontainer/",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Container: rebuild image",
-      "type": "shell",
-      "command": "docker build --network=host --no-cache -t ${workspaceFolderBasename}-dev .devcontainer/",
+      "command": "make image",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -88,7 +216,7 @@
     {
       "label": "Container: shell",
       "type": "shell",
-      "command": "docker run --rm -it --network=host --user $(id -u):$(id -g) -v ${workspaceFolder}:/workspace -w /workspace ${workspaceFolderBasename}-dev zsh",
+      "command": "make shell",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -98,100 +226,10 @@
       }
     },
     {
-      "label": "Python: sync dependencies",
+      "label": "Clean generated files",
       "type": "shell",
-      "command": "bash .devcontainer/run.sh \"uv sync --extra dev\"",
+      "command": "make clean",
       "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Run tests (Python)",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"uv sync --extra dev && uv run --no-sync python -m pytest -v\"",
-      "problemMatcher": [],
-      "group": {
-        "kind": "test",
-        "isDefault": true
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Coverage: Python",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"uv sync --extra dev && uv run --no-sync python -m pytest --cov --cov-report=term --cov-report=html\"",
-      "problemMatcher": [],
-      "group": "test",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Profile: Python cProfile",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"uv sync --extra dev && uv run --no-sync bash tools/profiler/profile-python.sh\"",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Profile: Python memory",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"uv sync --extra dev && uv run --no-sync bash tools/profiler/profile-memory.sh\"",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Profile: Python py-spy",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"uv sync --extra dev && uv run --no-sync bash tools/profiler/profile-spy.sh\"",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Profile: Run all",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"uv sync --extra dev && uv run --no-sync bash scripts/profile.sh\"",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Clean",
-      "type": "shell",
-      "command": "rm -rf .venv build dist *.egg-info .pytest_cache .ruff_cache .mypy_cache",
-      "problemMatcher": [],
-      "group": "build",
       "presentation": {
         "reveal": "always",
         "panel": "shared",

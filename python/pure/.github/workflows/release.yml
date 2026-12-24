@@ -5,39 +5,30 @@ on:
     tags:
       - 'v*'
 
+# A tag with a hyphen (SemVer pre-release such as v0.1.0-alpha.1) is published
+# as a pre-release.
 jobs:
   release:
-    runs-on: ubuntu-latest
-    container: archlinux:latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     steps:
-    - name: Setup Arch Linux
-      run: |
-        pacman -Syu --noconfirm git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-    - uses: actions/checkout@v6
-      with:
-        fetch-depth: 0
+      - name: Build the sdist and wheel
+        run: make build
 
-    - name: Install dependencies
-      run: |
-        pacman -Sy --noconfirm python uv python-build git-cliff
+      - name: Generate the changelog
+        run: pipx run git-cliff==2.14.2 --current --output CHANGELOG.md
 
-    - name: Install Python dependencies
-      run: |
-        uv sync
-
-    - name: Build Python distribution
-      run: python -m build
-
-    - name: Generate CHANGELOG
-      run: git cliff --current --output CHANGELOG.md
-
-    - name: Create GitHub Release
-      uses: softprops/action-gh-release@v2
-      with:
-        files: |
-          dist/*.whl
-          dist/*.tar.gz
-        body_path: CHANGELOG.md
+      - name: Publish the GitHub release
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
+        with:
+          files: |
+            dist/*.whl
+            dist/*.tar.gz
+          body_path: CHANGELOG.md
+          prerelease: ${{ contains(github.ref_name, '-') }}

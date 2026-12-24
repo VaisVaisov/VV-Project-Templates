@@ -1,28 +1,28 @@
 import cProfile
 import pstats
 import sys
-import os
+from pathlib import Path
 
-sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src"))
-from main import run_main
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.append(str(ROOT / "src"))
+
+from main import run_main  # noqa: E402
 
 
-def profile():
-    output_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../profiles")
-    os.makedirs(output_dir, exist_ok=True)
+def profile() -> None:
+    output_dir = ROOT / "profiles"
+    output_dir.mkdir(exist_ok=True)
 
     profiler = cProfile.Profile()
     profiler.enable()
     run_main()
     profiler.disable()
 
-    stats_file = os.path.join(output_dir, "profile_stats.txt")
-    prof_file = os.path.join(output_dir, "profile.prof")
-
-    with open(stats_file, "w") as f:
-        ps = pstats.Stats(profiler, stream=f)
-        ps.sort_stats("cumulative")
-        ps.print_stats()
+    prof_file = output_dir / "profile.prof"
+    with (output_dir / "profile_stats.txt").open("w") as stream:
+        stats = pstats.Stats(profiler, stream=stream)
+        stats.sort_stats("cumulative")
+        stats.print_stats()
 
     profiler.dump_stats(prof_file)
     print(f"Saved: {prof_file} — visualize: snakeviz {prof_file}")
