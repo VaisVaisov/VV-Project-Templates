@@ -5,13 +5,13 @@
 ![License](https://img.shields.io/badge/license-MIT-E91E63?style=for-the-badge&labelColor=0D1117)
 ![Stars](https://img.shields.io/github/stars/VaisVaisov/VV-Project-Templates?style=for-the-badge&labelColor=0D1117&color=E91E63&logo=github&logoColor=white)
 ![Last Commit](https://img.shields.io/github/last-commit/VaisVaisov/VV-Project-Templates?style=for-the-badge&labelColor=0D1117&color=00BCD4&logo=git&logoColor=white)
-![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-00BCD4?style=for-the-badge&labelColor=0D1117)
+![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20WSL2-00BCD4?style=for-the-badge&labelColor=0D1117)
 
 **Ready-to-use project templates with Docker build containers**
 
-*Arch Linux · Clang toolchain · AI coding agents pre-installed*
+*Debian 13 · one `make` interface · AI coding agents in the Dev Container*
 
-[Templates](#available-templates) • [Quick Start](#quick-start) • [Installation](#installation) • [Dev Containers](#dev-container-features) • [CI/CD](#code-quality--cicd) • [PlatformIO](#platformio-templates) • [Features](#features--how-to-use)
+[Templates](#available-templates) • [Quick Start](#quick-start) • [Installation](#installation) • [Dev Containers](#containers) • [CI/CD](#code-quality--cicd) • [PlatformIO](#platformio-templates) • [Features](#features--how-to-use)
 
 **[🇷🇺 Русский](README.ru.md)**
 
@@ -21,16 +21,21 @@
 
 ## What is this?
 
-A collection of project templates that let you start developing in minutes. Each template ships with a fully configured **VS Code Dev Container** based on Arch Linux — the same environment on any machine, regardless of the host OS.
+A collection of project templates that let you start developing in minutes. One
+script creates a project whose build environment, checks, CI and editor setup are
+already in place. The environment is a Debian 13 container, the same on any
+machine.
 
 ### Why use this?
 
-- 🚀 **Zero setup**: open in VS Code, click "Reopen in Container" — start coding immediately
-- 🤖 **AI-ready**: Claude Code, Qwen Code and DSH (dsh-tui) pre-installed in every container
+- 🚀 **Little to install**: Docker, git and Python 3. Compilers, SDKs and linters live in the container
+- 🛠️ **One interface**: `make build`, `make test`, `make lint` in the terminal, in VS Code tasks and in CI
+- 🧩 **The editor is optional**: VS Code gets tasks and a Dev Container, everything also works without it
+- 🤖 **AI-ready**: Claude Code and Qwen Code in every Dev Container
 - 🔒 **Quality gates**: pre-commit hooks catch issues before they reach the repository
 - ⚙️ **CI/CD included**: GitHub Actions for linting, building, testing, coverage, docs and releases
-- 📝 **Conventional Commits**: commitlint enforces commit message format
-- 🌍 **Cross-platform**: one script works on Linux, macOS and Windows (via WSL2)
+- 📌 **Pinned downloads**: what is fetched outside the package manager is checked by SHA-256 or taken at a fixed commit
+- 📝 **Conventional Commits**: commitlint enforces the commit message format
 
 ---
 
@@ -40,48 +45,50 @@ A collection of project templates that let you start developing in minutes. Each
 
 | Template | Description |
 | --- | --- |
-| `pure` | C/C++ with CMake, Ninja, GoogleTest, Google Benchmark, Doxygen, lcov coverage |
-| `hybrid` | C/C++ + Python/Cython — both languages in one project, Sphinx + ReadTheDocs |
-| `platformio/` | Embedded development (Arduino, ESP32, ESP8266, Pico, STM32) |
+| `pure` | C++20 / C11 with Clang 23, CMake, Ninja, GoogleTest, Google Benchmark, sanitizers, Valgrind, coverage, Doxygen, cross-compile to Windows |
+| `hybrid` | C/C++ + Python/Cython in one project, Sphinx + ReadTheDocs |
+| `platformio/` | Embedded development (AVR, ESP32, ESP8266, Pico, STM32) with a simulator |
 
 ### Python (`python/`)
 
 | Template | Description |
 | --- | --- |
-| `pure` | Python with pytest, ruff, pylint, mypy, Sphinx + ReadTheDocs |
+| `pure` | Python 3.15 with uv, pytest, ruff, mypy, profilers, Sphinx + ReadTheDocs |
 
-### Verilog / FPGA (`verilog/`)
+### Godot (`godot/`)
 
 | Template | Description |
 | --- | --- |
-| `pure` | Verilog HDL with Icarus Verilog, Verilator, GTKWave, Quartus simulator (VWF), Pin Planner and openFPGALoader — every task runs inside a Docker build container |
+| `pure` | Godot 4.8 with GUT tests, gdtoolkit, headless export for Linux and Windows |
 
-> **Note:** creating a Verilog project builds its Docker image on the spot, so it **requires network access** (the build pulls packages from the mirrors). Pass `--no-host-network` to build with the default Docker network instead of `--network=host`. Pass `--dev-container` to keep `devcontainer.json` and work inside a full Dev Container with Quartus and X11 mounted.
+### Verilog / FPGA (`verilog/`)
+
+> **Temporarily not working.** The templates went through breaking changes, and the Verilog
+> template has not been moved over yet. It is going to be rewritten on a FOSS toolchain.
 
 ### PlatformIO Devices (`c-cpp/platformio/`)
 
-| Device flag | Board | Architecture | Wokwi CI |
-| --- | --- | --- | --- |
-| `--arduino-nano` | Arduino Nano | ATmega328P (AVR) | ✓ |
-| `--arduino-pro-micro` | Arduino Pro Micro | ATmega32U4 (AVR, USB HID) | ✓ |
-| `--esp32-devkit` | ESP32 DevKit V1 | Xtensa LX6, WiFi + BT | ✓ |
-| `--esp32-s2-saola` | ESP32-S2 Saola | Xtensa LX7, USB OTG | ✓ |
-| `--esp32-s3-devkitc` | ESP32-S3 DevKitC | Xtensa LX7, AI+IoT | ✓ |
-| `--esp32-c3-devkitm` | ESP32-C3 DevKitM | RISC-V, WiFi + BT | ✓ |
-| `--esp32-c6-devkitc` | ESP32-C6 DevKitC | RISC-V, WiFi 6 + Zigbee | ✓ |
-| `--esp32-h2-devkitm` | ESP32-H2 DevKitM | RISC-V, Zigbee + Thread | ✓ |
-| `--esp8266-wemos-d1-mini` | Wemos D1 Mini | ESP8266, WiFi | — |
-| `--rpi-pico` | Raspberry Pi Pico | RP2040, ARM Cortex-M0+ | ✓ |
-| `--stm32f411-blackpill` | STM32F411 Black Pill | Cortex-M4, 100 MHz | ✓ * |
-| `--stm32f103-bluepill` | STM32F103 Blue Pill | Cortex-M3, 72 MHz | ✓ |
+| Device flag | Board | Architecture |
+| --- | --- | --- |
+| `--arduino-nano` | Arduino Nano | ATmega328P (AVR) |
+| `--arduino-pro-micro` | Arduino Pro Micro | ATmega32U4 (AVR, USB HID) |
+| `--esp32-devkit` | ESP32 DevKit V1 | Xtensa LX6, WiFi + BT |
+| `--esp32-s2-saola` | ESP32-S2 Saola | Xtensa LX7, USB OTG |
+| `--esp32-s3-devkitc` | ESP32-S3 DevKitC | Xtensa LX7, AI+IoT |
+| `--esp32-c3-devkitm` | ESP32-C3 DevKitM | RISC-V, WiFi + BT |
+| `--esp32-c6-devkitc` | ESP32-C6 DevKitC | RISC-V, WiFi 6 + Zigbee |
+| `--esp8266-wemos-d1-mini` | Wemos D1 Mini | ESP8266, WiFi |
+| `--rpi-pico` | Raspberry Pi Pico | RP2040, ARM Cortex-M0+ |
+| `--stm32f411-blackpill` | STM32F411 Black Pill | Cortex-M4, 100 MHz |
+| `--stm32f103-bluepill` | STM32F103 Blue Pill | Cortex-M3, 72 MHz |
 
-> \* STM32F411: Wokwi uses `board-st-nucleo-f411re` (same MCU, different pinout) — see [PlatformIO](#platformio-templates) section. ESP8266: Wokwi not supported — build only.
+Which simulator runs which board is in [Simulation](#simulation).
 
 ---
 
 ## Quick Start
 
-### Linux / macOS
+### Linux
 
 ```bash
 # Clone anywhere you like
@@ -94,74 +101,68 @@ ln -s ~/VV-Project-Templates/new-project.sh ~/.local/bin/new-project
 new-project --c-cpp --pure ~/Projects/my_cpp_app
 new-project --python --pure ~/Projects/my_python_app
 new-project --c-cpp --hybrid ~/Projects/my_hybrid_app
+new-project --godot --pure ~/Projects/my_game
 new-project --c-cpp --platformio --esp32-devkit ~/Projects/sensor_node
 ```
 
 ### Windows (WSL2)
 
-On Windows, the entire ecosystem runs through WSL2. Install WSL2 and use the same script:
+On Windows everything runs through WSL2. Install
+[WSL2](https://learn.microsoft.com/en-us/windows/wsl/install), let Docker Desktop
+use it, then run the same commands **inside WSL2**:
 
 ```bash
-# Clone into WSL2 home
 git clone https://github.com/VaisVaisov/VV-Project-Templates.git ~/VV-Project-Templates
-
-# Create a symlink in ~/.local/bin (in WSL2)
 ln -s ~/VV-Project-Templates/new-project.sh ~/.local/bin/new-project
-
-# Create a new project (from WSL2)
 new-project --c-cpp --pure ~/Projects/my_cpp_app
-new-project --python --pure ~/Projects/my_python_app
-new-project --c-cpp --hybrid ~/Projects/my_hybrid_app
-new-project --c-cpp --platformio --esp32-devkit ~/Projects/sensor_node
 ```
+
+Keep the projects in the WSL2 file system, not on `/mnt/c`: builds are much faster.
 
 ### After creating a project
 
+```bash
+cd ~/Projects/my_cpp_app
+make help      # every command of this project
+make test      # build and run the tests
+make lint      # all checks
+make hooks     # install the git hooks (once, needs pre-commit on the host)
+```
+
 By default a project is created in **build-only container** mode: the image
-`<project>-dev` is built right away, and `.devcontainer/devcontainer.json` is
-not generated. Use the VS Code tasks:
-
-- **Container: build image** — (re)build `<project>-dev`
-- **Container: rebuild image** — rebuild without the layer cache
-- **Container: shell** — open a shell inside the container
-
-Pass `--dev-container` to keep `devcontainer.json` and open the project with
-"Reopen in Container" instead.
+`<project>-dev` is built right away and every `make` target runs in it. Pass
+`--dev-container` to also get `devcontainer.json` and open the project with
+"Reopen in Container".
 
 ---
 
 ## Usage Reference
 
-```
+```text
 new-project [--help] <language> <type> [device] <path>
 
 Language:
   --c-cpp            C/C++ project
   --python           Python project
-  --verilog          Verilog / FPGA project
+  --godot            Godot 4 game
+  --verilog          Verilog / FPGA project (temporarily not working)
 
 Type:
-  --pure             Pure C/C++, Python or Verilog project
-  --hybrid           Hybrid C/C++ + Python/Cython  (--c-cpp only)
-  --platformio       Embedded development           (--c-cpp only)
+  --pure             Pure C/C++, Python, Godot or Verilog project
+  --hybrid           C/C++ + Python/Cython          (--c-cpp only)
+  --platformio       Embedded development            (--c-cpp only)
 
-PlatformIO devices (Arduino):
-  --arduino-nano          Arduino Nano (ATmega328P)
-  --arduino-pro-micro     Arduino Pro Micro (ATmega32U4, USB HID)
+PlatformIO framework:
+  --arduino          Arduino framework (default)
+  --native           The vendor's own SDK, without Arduino, in C
 
-PlatformIO devices (ESP32):
-  --esp32-devkit          ESP32 DevKit V1 (Xtensa LX6, WiFi + BT)
-  --esp32-s2-saola        ESP32-S2 Saola (Xtensa LX7, USB OTG)
-  --esp32-s3-devkitc      ESP32-S3 DevKitC (Xtensa LX7, AI+IoT)
-  --esp32-c3-devkitm      ESP32-C3 DevKitM (RISC-V, WiFi + BT)
-  --esp32-c6-devkitc      ESP32-C6 DevKitC (RISC-V, WiFi 6 + Zigbee)
-  --esp32-h2-devkitm      ESP32-H2 DevKitM (RISC-V, Zigbee + Thread)
-
-PlatformIO devices (other):
-  --esp8266-wemos-d1-mini Wemos D1 Mini (ESP8266, WiFi) — build only, no Wokwi
-  --rpi-pico              Raspberry Pi Pico (RP2040, dual-core ARM Cortex-M0+)
-  --stm32f411-blackpill   STM32F411 Black Pill (Cortex-M4, 100 MHz)
-  --stm32f103-bluepill    STM32F103 Blue Pill (Cortex-M3, 72 MHz)
+PlatformIO devices:
+  --arduino-nano, --arduino-pro-micro
+  --esp32-devkit, --esp32-s2-saola, --esp32-s3-devkitc,
+  --esp32-c3-devkitm, --esp32-c6-devkitc
+  --esp8266-wemos-d1-mini
+  --rpi-pico
+  --stm32f411-blackpill, --stm32f103-bluepill
 
 Options:
   --dev-container      Generate a Dev Container (.devcontainer/devcontainer.json)
@@ -170,14 +171,16 @@ Options:
   --no-container       No Docker: drop .devcontainer/ and run tasks on the host
   --host-network       Build the image with --network=host (default)
   --no-host-network    Build the image with the default Docker network
-  --help, -h           Show this help and exit
+  --help, -h           Show help and exit
 ```
 
-> **`--no-container`:** the project is generated without Docker at all. Every task
-> runs directly on the host, so the whole toolchain has to be installed there
-> (clang/cmake/ninja, python + uv, PlatformIO, or Quartus/iverilog/verilator —
-> depending on the template). There is nothing to configure afterwards: the
-> container tasks and the `run.sh` wrapper are removed.
+> **`--no-container`:** the project is generated without Docker at all. `make`
+> runs the tools installed on the host, so the whole toolchain has to be there.
+
+> **Folder names:** the project folder can be called anything. Where Docker or a
+> build file cannot take the name (spaces, Cyrillic), a transliterated form is
+> used: `Умная теплица` becomes `umnaya-teplitsa`, `Метеостанция (v2)` becomes
+> `meteostantsiya-v2`.
 
 ---
 
@@ -186,7 +189,6 @@ Options:
 ### 1. Clone the repository
 
 ```bash
-# Linux / macOS / Windows (WSL2)
 git clone https://github.com/VaisVaisov/VV-Project-Templates.git ~/VV-Project-Templates
 ```
 
@@ -196,192 +198,131 @@ git clone https://github.com/VaisVaisov/VV-Project-Templates.git ~/VV-Project-Te
 ln -s ~/VV-Project-Templates/new-project.sh ~/.local/bin/new-project
 ```
 
-> **Note:** `new-project.sh` is already executable after cloning. If not: `chmod +x new-project.sh`
+> `new-project.sh` is executable after cloning. If not: `chmod +x new-project.sh`
 
 ### 3. Prerequisites
 
-| Tool | Linux / macOS | Windows |
+| Tool | Linux | Windows |
 | --- | --- | --- |
 | **Docker** | Required — [docker.com](https://www.docker.com/) | Required — [Docker Desktop](https://www.docker.com/products/docker-desktop/) |
-| **WSL2** | — | Required — [WSL2 install guide](https://learn.microsoft.com/en-us/windows/wsl/install) + **WSL** extension in VS Code |
-| **VS Code** | Optional (recommended) — [code.visualstudio.com](https://code.visualstudio.com/) | Optional |
-| **Dev Containers extension** | Optional — only with `--dev-container` | Optional |
-| **GitHub CLI** | Recommended | Recommended (for Windows — in WSL2) |
-| **uv** | For hybrid/python templates — [astral.sh/uv](https://astral.sh/uv) | For hybrid/python templates — install in WSL2 |
-| **Git** | Required | Required — install in WSL2 |
+| **Git**, **Python 3**, **bash** | Required | Required — inside WSL2 |
+| **WSL2** | — | Required — [install guide](https://learn.microsoft.com/en-us/windows/wsl/install) + the **WSL** extension in VS Code |
+| **VS Code** | Optional — [code.visualstudio.com](https://code.visualstudio.com/) | Optional |
+| **Dev Containers extension** | Only with `--dev-container` | Only with `--dev-container` |
+| **pre-commit** | Only for `make hooks` | Only for `make hooks` |
+| **uv** | Only for Python projects with `--no-container` — [astral.sh/uv](https://astral.sh/uv) | the same, inside WSL2 |
 
-> **GitHub CLI tip:** authenticate once on the host (for Windows — in WSL2) with `gh auth login`. The container mounts `~/.config/gh` from the host — no re-authentication needed inside Dev Containers.
+Linux is what gets tested. macOS is not tested: the script expects GNU tools.
 
 ---
 
 ## Project Structure
 
-```
+```text
 VV-Project-Templates/
 ├── .devcontainer/              # Container for working on the templates themselves
 ├── .github/
-│   └── dependabot.yml          # Automated dependency updates (Actions + pre-commit)
-├── .vscode/                    # Tasks for the template repository
+│   ├── workflows/              # CI of this repository
+│   └── dependabot.yml          # Automated dependency updates
 ├── c-cpp/
 │   ├── pure/                   # Pure C/C++ template
-│   │   ├── .devcontainer/      # Clang + CMake + Ninja + GDB + lcov + valgrind
-│   │   ├── .github/
-│   │   │   ├── workflows/      # ci.yml + release.yml
-│   │   │   └── ISSUE_TEMPLATE/
+│   │   ├── .devcontainer/      # Dockerfile + run.sh + devcontainer.json
+│   │   ├── .github/            # ci.yml, release.yml, issue templates
 │   │   ├── .vscode/
-│   │   ├── benchmarks/         # Google Benchmark examples
-│   │   ├── tools/profiler/     # Valgrind + perf scripts
-│   │   └── ...
-│   ├── hybrid/                 # C/C++ + Python/Cython template
-│   │   ├── .devcontainer/      # Clang + Python + Cython + ruff + pylint
-│   │   ├── .github/
-│   │   │   ├── workflows/      # ci.yml + release.yml
-│   │   │   └── ISSUE_TEMPLATE/
-│   │   ├── .vscode/
-│   │   ├── benchmarks/         # Google Benchmark examples
-│   │   ├── tools/profiler/     # Valgrind + perf + Python profilers
-│   │   └── ...
+│   │   ├── benchmarks/         # Google Benchmark example
+│   │   ├── docs/               # Doxygen
+│   │   ├── scripts/            # coverage, profiling
+│   │   ├── test/               # GoogleTest
+│   │   ├── tools/profiler/     # Valgrind, optimizer report
+│   │   └── Makefile
+│   ├── hybrid/                 # C/C++ + Python/Cython: the above plus
+│   │   ├── cython/             # the bridge
+│   │   └── python/
 │   └── platformio/             # Embedded templates
-│       ├── devcontainers/      # Dev containers per board family
-│       │   ├── base/           # Arduino + ESP (PlatformIO + Clang)
-│       │   ├── stm32/          # STM32 (+ ST-Link tools + GDB)
-│       │   └── pico/           # Raspberry Pi Pico (+ picotool)
-│       ├── .vscode/            # Shared VS Code config
-│       ├── arduino/            # Arduino family template
-│       ├── esp32/              # ESP32 family template
-│       ├── esp8266/            # ESP8266 family template
-│       ├── stm32/              # STM32 family template
-│       └── pico/               # Raspberry Pi Pico template
-├── python/
-│   └── pure/                   # Pure Python template
-│       ├── .devcontainer/      # Python + ruff + pylint + mypy
-│       ├── .github/
-│       │   ├── workflows/      # ci.yml + release.yml
-│       │   └── ISSUE_TEMPLATE/
-│       ├── .vscode/
-│       ├── tools/profiler/     # Python profilers
-│       └── ...
-├── verilog/
-│   └── pure/                   # Verilog/FPGA template (Quartus, Icarus, Verilator, GTKWave)
-│       ├── .devcontainer/      # Quartus + FOSS FPGA toolchain
-│       ├── .github/
-│       │   └── workflows/      # ci.yml
-│       ├── rtl/                # RTL sources
-│       ├── sim/                # Testbenches
-│       └── quartus/            # Quartus project files
-├── meta-template/              # Base for creating new templates
-├── new-project.sh              # Script for Linux / macOS / Windows (WSL2)
-├── LICENSE
-└── README.md
+│       ├── devcontainers/      # one Dockerfile for every board
+│       ├── scripts/sim.sh      # simulation and debugging in a simulator
+│       ├── src/                # the Arduino example
+│       ├── native/             # the examples without Arduino
+│       └── arduino/ esp32/ esp8266/ pico/ stm32/   # per family
+├── python/pure/                # Python template
+├── godot/pure/                 # Godot template
+├── verilog/pure/               # Verilog template (waiting for a rewrite)
+├── meta-template/              # Skeleton for a new template; common.mk and
+│                               # gh-login.sh are shared with generated projects
+├── tests/smoke.sh              # Generates every variant and checks it
+├── Makefile                    # make lint, make smoke
+└── new-project.sh              # The generator
 ```
 
 ---
 
-## Dev Container Features
+## Containers
 
-Every container is built on **Arch Linux (latest)** and includes:
+Every template builds on **Debian 13 (slim)** in stages: the build stage holds the
+toolchain (`make` uses it), the Dev Container stage adds the tools for working by
+hand.
+
+### What the Dev Container adds
 
 - **Shell**: Zsh with Oh My Zsh + Powerlevel10k
 - **Editor**: Neovim
 - **VCS**: Git, git-delta, GitHub CLI
-- **AI agents**: Claude Code, Qwen Code (AUR) and DSH + dsh-tui (npm) — all available as CLI tools
-- **Docker**: Docker + Docker Buildx + Lazydocker (for running containers inside containers)
-- **GitHub auth**: `~/.config/gh` mounted from the host — no re-authentication needed
+- **AI agents**: Claude Code, Qwen Code
+- **Docker**: Docker CLI and lazydocker, using the host's Docker (no privileged container)
 
-### C/C++ containers
+### GitHub sign-in
 
-- Clang, LLD, LLDB, compiler-rt
-- CMake, Ninja
-- GDB, valgrind
-- cppcheck, lcov
-- pre-commit
+When the container is created you are asked whether to sign in to GitHub. The
+login stays in a Docker volume of that project; nothing from the host's
+`~/.config/gh` is mounted.
 
-### Hybrid containers (C/C++ + Python)
+- Signed in: `git` uses this login for github.com.
+- Skipped: VS Code forwards the host's git credentials, as it normally does.
 
-Everything from C/C++, plus:
+Removing the project folder does not remove the volume with the login.
 
-- Python 3, pip, uv, virtualenv
-- Cython, NumPy
-- pytest, pytest-cov
-- ruff, pylint, mypy
-- Sphinx, furo, breathe (documentation)
-- py-spy, memory-profiler (Python profiling)
+### Toolchains
 
-### Python containers
+| Template | In the build container |
+| --- | --- |
+| C/C++ | Clang 23, LLD, LLDB, GDB, CMake 4.5, Ninja 1.13, cppcheck, Valgrind, lcov, Doxygen, MinGW-w64, pre-commit |
+| Hybrid | the same plus Python 3.15 and uv |
+| Python | Python 3.15, uv, pre-commit |
+| Godot | Godot 4.8, export templates (export stage), pre-commit |
+| PlatformIO | PlatformIO Core 6.2, cppcheck, gdb-multiarch, LabWired, plus what the board needs: QEMU, simavr, Pico SDK, ST-Link tools, picotool |
 
-- Python 3, pip, uv, virtualenv
-- pytest, pytest-cov
-- ruff, pylint, mypy
-- Sphinx, furo
-- pre-commit
-
-### PlatformIO containers (Arduino + ESP)
-
-- PlatformIO Core + udev rules
-- Clang, cppcheck (static analysis)
-- Python 3, pip
-- pre-commit
-- USB device access (container runs with `--privileged`)
-
-### PlatformIO containers (STM32)
-
-Everything from Arduino + ESP, plus:
-
-- stlink (`st-flash`, `st-info`, `st-util` — flashing and debugging via ST-Link)
-- GDB (debugger for connecting to the `st-util` GDB server)
-
-### PlatformIO containers (Pico)
-
-Everything from Arduino + ESP, plus:
-
-- picotool (Raspberry Pi Pico firmware management without BOOTSEL)
+Python packages (pytest, ruff, mypy, Sphinx, Cython) are not baked into the image:
+uv installs them from `pyproject.toml`, pinned by `uv.lock`.
 
 ---
 
 ## VS Code Extensions
 
-All templates auto-install extensions when opening in a Dev Container and show them as recommendations when opening without Docker.
+Dev Containers install the extensions; without Docker they are offered as
+recommendations.
 
 ### Common (all templates)
 
 | Category | Extension | Purpose |
 | --- | --- | --- |
 | **AI** | Claude Code | AI agent (CLI + VS Code) |
-| | TONGYI Lingma | AI assistant and code completion |
-| | DeepSeek Harness | AI agent (DSH runtime + VS Code client) |
-| **Git** | GitLens | Advanced Git features (blame, history) |
+| **Containers** | Dev Containers, Docker, Container Tools | Container management |
+| **Git** | GitLens | Blame, history |
 | | Git Graph | Visual commit graph |
+| | GitHub Pull Requests | Pull requests and issues |
 | **Code Quality** | Better Comments | Colorful TODO/FIXME/NOTE comments |
-| | Code Spell Checker | Spell checking in code and comments |
-| **Docker** | Docker | Container management |
-| **Markdown** | Markdown All in One | Full Markdown support |
-| | Markdown Converter | Export to PDF/HTML/Word |
-| **Formats** | YAML (Red Hat) | YAML support |
-| | JSON (Meezilla) | Enhanced JSON editing |
+| | Code Spell Checker | Spelling in code and comments |
+| **Running** | Code Runner | Quick code execution |
+| **Markdown** | Markdown All in One, markdownlint, Markdown Table, Markdown Converter | Writing and exporting |
+| **Formats** | YAML (Red Hat), JSON (Meezilla) | YAML and JSON editing |
 
-### C/C++ templates
+### By template
 
-- **C/C++ Tools** — IntelliSense and debugging
-- **clangd** — Advanced code analysis and navigation
-- **Code Runner** — Quick code execution
-
-### Python templates
-
-- **Python** + **Pylance** — Core support and language server
-- **debugpy** — Python debugger
-- **Python Envs** — Virtual environment management
-- **autodocstring** — Auto-generate docstrings
-- **Django** + **Jinja** — Framework support (Pure Python)
-
-### Hybrid templates
-
-All C/C++ and Python extensions combined.
-
-### PlatformIO templates
-
-- **PlatformIO IDE** — Embedded development platform
-- **Wokwi Simulator** — Interactive Arduino/ESP32/STM32 simulator directly in VS Code
-- **C/C++ Tools** — Microcontroller code support
+- **C/C++** — C/C++ Tools, clangd, CMake Tools, CodeLLDB
+- **Python** — Python, Pylance, debugpy, Ruff, Python Envs, autoDocstring, Django, Jinja and helpers
+- **Hybrid** — the C/C++ and Python sets together
+- **Godot** — godot-tools
+- **PlatformIO** — PlatformIO IDE, C/C++ Tools (the Pico with `--native` gets CMake Tools instead of PlatformIO IDE)
 
 ---
 
@@ -389,175 +330,153 @@ All C/C++ and Python extensions combined.
 
 ### Pre-commit Hooks
 
-Hooks run automatically before each commit. Both regular hooks and the commit-msg hook are installed when the Dev Container starts (`postCreateCommand`).
+`make lint` runs every hook, the same set as CI. `make hooks` installs them as git
+hooks on the host; a Dev Container does it on creation.
 
-#### C/C++ projects
-- **clang-format** — Automatic code formatting (LLVM style)
-- **clang-tidy** — Static analysis for bugs and style issues
-- **cppcheck** — Memory leaks, null pointer checks, undefined behaviour
-- **valgrind memcheck** — Runtime memory error detection (hybrid + pure)
+| Projects | Hooks |
+| --- | --- |
+| C/C++ | clang-format, clang-tidy, cppcheck, shellcheck, Valgrind memcheck |
+| Python | ruff, ruff-format, mypy, shellcheck |
+| Hybrid | the C/C++ and Python hooks together |
+| Godot | gdlint, gdformat, shellcheck |
+| PlatformIO | clang-format, cppcheck |
+| All | commitlint ([Conventional Commits](https://www.conventionalcommits.org/)), detect-secrets, YAML validation, large files, trailing whitespace, end of file, merge conflicts, line endings |
 
-#### Python projects
-- **ruff** — Fast linting + import sorting (replaces flake8 + isort)
-- **ruff-format** — Code formatting (black-compatible)
-- **pylint** — Deep semantic analysis: unreachable code, wrong argument counts, missing attributes
-- **mypy** — Static type checking
-
-#### All projects
-- **commitlint** — Enforces [Conventional Commits](https://www.conventionalcommits.org/) format
-- **detect-secrets** — Blocks commits containing secrets (API keys, tokens, passwords)
-- YAML validation
-- Large file detection (> 1 MB)
-- Trailing whitespace removal
-- End-of-file fixer
-- Merge conflict detection
-
-> If a hook fails, the commit is blocked until the issue is fixed. This keeps broken code out of the repository.
+> If a hook fails, the commit is blocked until the issue is fixed.
 
 ### GitHub Actions
 
-The C/C++ and Python templates ship `ci.yml` (every push/PR) and `release.yml` (on `v*` tags). The Verilog template ships only `ci.yml`; PlatformIO templates ship no per-project workflow — the repository-level one builds them all.
+Every template has `.github/workflows/ci.yml` (push and pull request); all but
+PlatformIO also have `release.yml` (on `v*` tags). The runner only calls Docker and
+`make`, so CI runs exactly what you run. Actions are pinned to commit SHAs.
 
-#### C/C++ Pure & Hybrid
-- **Lint**: pre-commit checks (clang-format, clang-tidy, cppcheck, commitlint)
-- **Build**: CMake Debug + Release presets
-- **Test**: GoogleTest suites via ctest
-- **Benchmark**: runs Google Benchmark binaries (if present in `benchmarks/`)
-- **Coverage**: gcov + lcov — HTML report + summary in GitHub Actions UI + coverage badge on GitHub Pages
-- **Sanitize ASan**: AddressSanitizer + UBSan + LeakSanitizer — memory errors and UB detection
-- **Sanitize MSan**: MemorySanitizer (Clang) — uninitialized memory reads
-- **Sanitize TSan**: ThreadSanitizer — data races in multithreaded code
-- **Valgrind**: `ctest -T memcheck` — detailed memory analysis across the full test suite
-- **Matrix**: Python 3.10–3.13 (hybrid only)
-- **Security**: Trivy — CVE scanning (HIGH/CRITICAL, blocks merge)
-- **Docs**: Doxygen (pure) or Doxygen + Sphinx/furo (hybrid) → GitHub Pages on `main`
-- **Release**: on `v*` tag — git-cliff generates CHANGELOG, builds artifacts, creates GitHub Release
+| Template | Jobs |
+| --- | --- |
+| C/C++ | lint; debug and release build, tests, benchmarks, Windows cross-compile; ASan, UBSan, TSan; Valgrind; coverage report and Doxygen on GitHub Pages |
+| Hybrid | the same plus the Python side on 3.12–3.15 |
+| Python | lint; tests on 3.12–3.15; Trivy (CVE scan); coverage, badge and Sphinx on GitHub Pages |
+| Godot | lint; tests |
+| PlatformIO | lint; build and simulate; static analysis |
 
-#### Python Pure
-- **Lint**: pre-commit checks (ruff, pylint, mypy, commitlint)
-- **Test**: pytest + coverage summary in GitHub Actions UI + PR coverage comment
-- **Coverage badge**: published to GitHub Pages on `main`
-- **Matrix**: Python 3.10–3.13
-- **Security**: Trivy — CVE scanning (HIGH/CRITICAL, blocks merge)
-- **Docs**: Sphinx + furo → GitHub Pages (`main`) + ReadTheDocs (all branches/tags)
-- **Release**: on `v*` tag — git-cliff generates CHANGELOG, builds wheel + sdist, creates GitHub Release
+Releases use [git-cliff](https://git-cliff.org/) for the changelog and attach the
+build results to a GitHub Release.
 
-All workflows run on **Arch Linux containers** for full consistency with the development environment.
+### ReadTheDocs (Python and Hybrid)
+
+Connect the repository at [readthedocs.org](https://readthedocs.org); it finds
+`.readthedocs.yaml` and builds every push, with versions.
 
 ### Dependabot
 
-A `.github/dependabot.yml` in the root of this repository automatically keeps all templates up to date by opening PRs when new versions are available. Covers:
-
-- **GitHub Actions** versions (actions/checkout, upload-artifact, etc.)
-- **pre-commit hook** revisions (clang-format, ruff, mypy, pylint, etc.)
-
-Updates are checked weekly — no manual version tracking needed.
+`.github/dependabot.yml` of this repository opens pull requests weekly for the
+GitHub Actions versions and pre-commit hook revisions of the templates.
 
 ### AI Agent Context
 
-Every generated project includes a `@PROJECT_NAME@.md` file — a single source of truth describing the project architecture, tech stack, build instructions, and rules for AI agents. `CLAUDE.md`, `QWEN.md`, and `AGENTS.md` are symlinks pointing to this file, so Claude Code, Qwen Code, and DSH all read the same context automatically.
+Every project gets a `<name>.md` file: architecture, stack, commands and rules for
+AI agents. `CLAUDE.md`, `QWEN.md` and `AGENTS.md` are symlinks to it.
 
 ---
 
 ## PlatformIO Templates
 
-### Supported Boards
-
-| Device flag | Board | Architecture | Wokwi CI |
-| --- | --- | --- | --- |
-| `--arduino-nano` | Arduino Nano | ATmega328P (AVR) | ✓ |
-| `--arduino-pro-micro` | Arduino Pro Micro | ATmega32U4 (AVR, USB HID) | ✓ |
-| `--esp32-devkit` | ESP32 DevKit V1 | Xtensa LX6, WiFi + BT | ✓ |
-| `--esp32-s2-saola` | ESP32-S2 Saola | Xtensa LX7, USB OTG | ✓ |
-| `--esp32-s3-devkitc` | ESP32-S3 DevKitC | Xtensa LX7, AI+IoT | ✓ |
-| `--esp32-c3-devkitm` | ESP32-C3 DevKitM | RISC-V, WiFi + BT | ✓ |
-| `--esp32-c6-devkitc` | ESP32-C6 DevKitC | RISC-V, WiFi 6 + Zigbee | ✓ |
-| `--esp32-h2-devkitm` | ESP32-H2 DevKitM | RISC-V, Zigbee + Thread | ✓ |
-| `--esp8266-wemos-d1-mini` | Wemos D1 Mini | ESP8266, WiFi | — |
-| `--rpi-pico` | Raspberry Pi Pico | RP2040, ARM Cortex-M0+ | ✓ |
-| `--stm32f411-blackpill` | STM32F411 Black Pill | Cortex-M4, 100 MHz | ✓ * |
-| `--stm32f103-bluepill` | STM32F103 Blue Pill | Cortex-M3, 72 MHz | ✓ |
-
-> \* STM32F411: Wokwi does not support BlackPill directly — `diagram.json` uses `board-st-nucleo-f411re` (same STM32F411 MCU, different pinout). ESP8266: Wokwi not supported — build only.
-
-### Wokwi: Simulation Without Hardware
-
-Wokwi lets you run firmware in the browser or VS Code without physical hardware.
-
-**`diagram.json` schematic:**
-Draw your circuit on [wokwi.com](https://wokwi.com), download `diagram.json` and place it in the project root. Wokwi CI and the VS Code extension share the same file.
-
-**VS Code setup:**
-1. Install the **Wokwi Simulator** extension
-2. Activate the license (free for personal projects) via `Ctrl+Shift+P` → "Wokwi: Request Free License"
-3. Open `diagram.json` in the project root — the schematic opens in the Wokwi editor
-4. Press ▶ to start simulation
-
-**Wokwi CI setup (GitHub Actions):**
-1. Get a token at [wokwi.com/ci](https://wokwi.com/ci)
-2. Add to GitHub Secrets: `Settings` → `Secrets and variables` → `Actions` → `New repository secret` → `WOKWI_CLI_TOKEN`
-3. CI will automatically run the simulation and verify Serial output
-
-### Basic Commands
+### Arduino or the vendor's SDK
 
 ```bash
-pio run                        # Build firmware
-pio run -t upload              # Build and upload to device
-pio device monitor             # Open Serial Monitor
-pio device monitor --baud 115200
-pio test                       # Run unit tests on device
-pio run --target size          # Firmware size report
-pio check                      # Static analysis
+new-project --c-cpp --platformio --esp32-devkit ~/Projects/blink            # Arduino
+new-project --c-cpp --platformio --esp32-devkit --native ~/Projects/blink   # ESP-IDF, in C
 ```
 
-### Framework Selection
-
-All templates use `framework = arduino` by default. Change it in `platformio.ini`:
-
-```ini
-[env:esp32dev]
-platform = espressif32
-board    = esp32dev
-framework = arduino      ; default — rich library ecosystem
-
-; Alternatives (uncomment as needed):
-; framework = espidf     ; ESP-IDF — full control, native Espressif SDK
-; framework = arduino    ; can be combined with ESP-IDF components
-```
-
-| Framework | Platform | When to use |
+| Boards | `--arduino` | `--native` |
 | --- | --- | --- |
-| `arduino` | All | Maximum ready-made libraries, fast start |
-| `espidf` | ESP32 | Full control, Bluetooth/WiFi stack, FreeRTOS |
-| `arduino` (with ESP-IDF) | ESP32 | Arduino libraries + ESP-IDF components |
-| `pico-sdk` | Raspberry Pi Pico | Direct access to RP2040 SDK |
-| `arduino` | Pico | Arduino ecosystem compatibility |
+| Arduino Nano, Pro Micro | Arduino | avr-libc |
+| ESP32 family | Arduino | ESP-IDF |
+| Wemos D1 Mini | Arduino | ESP8266 RTOS SDK |
+| STM32 | Arduino | STM32Cube HAL |
+| Raspberry Pi Pico | Arduino | Pico SDK (a CMake project, no `platformio.ini`) |
 
-### Uploading Firmware
+The example is written in C with `--native`; **if you want C++, just rename
+`main.c` to `main.cpp`.** The commands are the same in both variants.
 
-The upload protocol is set in `platformio.ini`:
+### Commands
 
-```ini
-; upload_protocol = esptool     ; ESP32/ESP8266 — USB UART (default)
-; upload_protocol = espota      ; ESP32/ESP8266 — OTA (over the air)
-; upload_protocol = esp-prog    ; ESP32 — JTAG debugger
-; upload_protocol = stlink      ; STM32 — ST-Link programmer
-; upload_protocol = picotool    ; Raspberry Pi Pico — USB (hold BOOTSEL)
-; upload_protocol = arduino     ; Arduino AVR — via bootloader
-; upload_protocol = usbasp      ; Arduino AVR — USBasp programmer
+| Command | What it does |
+| --- | --- |
+| `make build` | build the firmware (`V=1` shows the full compiler commands) |
+| `make sim` | run it in a simulator and check serial output and the blink pin |
+| `make debug-in-sim` | GDB on the simulated board |
+| `make upload` / `make monitor` / `make flash` | flash, serial monitor, both |
+| `make debug` | GDB on the real board (needs a debug probe) |
+| `make test` | unit tests on the connected board |
+| `make check` / `make size` | static analysis, firmware size |
+| `make devices` / `make update` | list ports, update libraries |
+
+`pio` itself is available in `make shell` and in the Dev Container terminal.
+
+### Simulation
+
+| Device flag | `make sim`, Arduino | `make sim`, native | `make debug-in-sim` |
+| --- | --- | --- | --- |
+| `--arduino-nano` | LabWired | LabWired | simavr |
+| `--arduino-pro-micro` | LabWired | LabWired | simavr |
+| `--esp32-devkit` | LabWired | QEMU | QEMU |
+| `--esp32-s2-saola` | LabWired | — | — |
+| `--esp32-s3-devkitc` | LabWired | LabWired | QEMU |
+| `--esp32-c3-devkitm` | LabWired | LabWired | QEMU |
+| `--esp32-c6-devkitc` | LabWired | QEMU | QEMU |
+| `--esp8266-wemos-d1-mini` | LabWired | — | — |
+| `--rpi-pico` | LabWired | LabWired | LabWired |
+| `--stm32f411-blackpill` | LabWired | LabWired | LabWired |
+| `--stm32f103-bluepill` | LabWired | LabWired | LabWired |
+
+"—" means no simulator runs it; the command says why. Building and flashing work.
+
+All three simulators are open source:
+[LabWired](https://github.com/w1ne/labwired-core),
+[simavr](https://github.com/buserror/simavr),
+[Espressif's QEMU](https://github.com/espressif/qemu). A simulator checks your
+program against its model of the chip: it does not check wiring, power or real
+sensors. QEMU checks the serial output only, not the pins.
+
+ESP32-S2, S3, C3 and C6 boot through Espressif's mask ROM. The image downloads it
+from [espressif/esp-rom-elfs](https://github.com/espressif/esp-rom-elfs); it is
+not stored in this repository.
+
+### Uploading and debugging a real board
+
+The container gets the USB and serial devices only; it does not run privileged.
+The **host** needs PlatformIO's
+[udev rules](https://docs.platformio.org/en/latest/core/installation/udev-rules.html):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/system/99-platformio-udev.rules |
+    sudo tee /etc/udev/rules.d/99-platformio-udev.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger
 ```
 
-### CI/CD
+The upload protocol is chosen in `platformio.ini`, where the alternatives are
+listed as comments:
 
-- **Lint**: pre-commit checks (clang-format, cppcheck, commitlint)
-- **Build**: `pio run` — firmware compilation
-- **Test**: `pio test` (if test directory exists)
-- **Size**: `pio run --target size` — firmware size report
-- **Static analysis**: `pio check --fail-on-defect high`
-- **Wokwi CI**: cloud firmware simulation (except ESP8266) — setup in the [Wokwi](#wokwi-simulation-without-hardware) section above
-- **Release**: on `v*` tag — uploads `.elf`/`.hex`/`.bin` to GitHub Release
+| Boards | Default | Alternatives |
+| --- | --- | --- |
+| Arduino AVR | bootloader over USB | `usbasp`, `usbtiny` |
+| ESP32, ESP8266 | `esptool` (USB UART) | `espota` (over the air), `esp-prog` (JTAG, ESP32) |
+| STM32 | `stlink` | `dfu` (USB, hold BOOT0), `jlink`, `blackmagic` |
+| Pico | `picotool` / BOOTSEL | a debug probe |
 
-Workflows run on **Arch Linux containers** for full consistency with the development environment.
+Probes for `make debug`: ST-Link for STM32; a CMSIS-DAP probe (Raspberry Pi Debug
+Probe or a second Pico) for the Pico with `--native`.
+
+### Good to know
+
+- **Board platforms are pinned** in `platformio.ini` (for example
+  `espressif32@9.0.0`), so a project builds the same way later. Change the number
+  when you want a newer one.
+- **The first build downloads toolchains**, several gigabytes for ESP32 boards.
+  They are cached in `~/.cache/platformio`; Dev Containers share the
+  `vv-platformio` volume.
+- **`sdkconfig.<board>`** appears on the first ESP-IDF build. Commit it: these are
+  the project's settings (`pio run -t menuconfig` changes them).
 
 ---
 
@@ -568,272 +487,149 @@ Workflows run on **Arch Linux containers** for full consistency with the develop
 #### C/C++ (GoogleTest)
 
 ```bash
-# Build and run all tests
-cmake --preset linux-debug && cmake --build --preset linux-debug
-cd cmake-build-linux-debug && ctest --output-on-failure
-
-# Run a specific test
-ctest -R MyTest --output-on-failure
-
-# Verbose output
-ctest -V
+make test                      # debug build + ctest
+make shell                     # inside it, for a single test:
+ctest --test-dir cmake-build-linux-debug -R greeting --output-on-failure
 ```
 
-Tests live in `test/`. Every `*_test.cpp` is picked up by CMake automatically.
+Every `test/cpp/test_*.cpp` is built and run on its own: add a file, no changes to
+`CMakeLists.txt`. The code in `src/` (all but `main.cpp`) is a library that the
+program, the tests and the benchmarks link to.
 
 #### Python (pytest)
 
 ```bash
-# Run all tests
-python -m pytest -v
+make test                      # all tests
+make shell                     # inside it, for one file or test:
+uv run pytest test/python/test_main.py -v
+```
 
-# Specific file or test
-python -m pytest tests/test_module.py::test_function -v
+Test files are `test/python/test_*.py` and are found automatically.
 
-# Short traceback on failure
-python -m pytest -v --tb=short
+#### Godot (GUT)
+
+```bash
+make test
 ```
 
 ---
 
 ### Code Coverage
 
-#### C++ — lcov
-
 ```bash
-# Build with coverage
-cmake --preset linux-coverage && cmake --build --preset linux-coverage
-
-# Run tests and generate report
-cd cmake-build-linux-coverage
-ctest --output-on-failure
-lcov --capture --directory . --output-file coverage.info
-lcov --remove coverage.info '/usr/*' '*/libraries/*' '*/test/*' --output-file coverage.info
-genhtml coverage.info --output-directory coverage-html
-
-# Open report in browser
-xdg-open coverage-html/index.html
+make coverage      # C/C++: cmake-build-linux-coverage/coverage-html/index.html
+make cov           # Python: htmlcov/index.html and coverage.xml
+make cov-python    # Hybrid: the Python side
+make badge         # Python: a coverage badge from coverage.xml
 ```
 
-The HTML report shows coverage per file, function, and line. Green = covered, red = not covered.
-
-#### Python — pytest-cov
-
-```bash
-# Coverage with terminal output
-python -m pytest --cov --cov-report=term
-
-# HTML report
-python -m pytest --cov --cov-report=html
-xdg-open htmlcov/index.html
-
-# Show uncovered lines
-python -m pytest --cov --cov-report=term-missing
-```
-
-#### Badges and PR Comments
-
-After pushing to `main`, GitHub Actions automatically publishes a coverage badge to GitHub Pages. On every PR, a comment shows the current coverage percentage.
+The HTML report shows coverage per file, function and line.
 
 ---
 
 ### Google Benchmark
 
-Google Benchmark measures the performance of individual functions with nanosecond precision.
+Measures the performance of individual functions with nanosecond precision.
 
 ```bash
-# Build in Release (required — Debug distorts results)
-cmake --preset linux-release && cmake --build --preset linux-release
-
-# Run all benchmarks
-./cmake-build-linux-release/bench_example  # or your binary name
-
-# Filter by name
-./cmake-build-linux-release/bench_example --benchmark_filter=BM_MyFunction
-
-# Output as JSON for later analysis
-./cmake-build-linux-release/bench_example --benchmark_out=results.json --benchmark_out_format=json
-
-# Compare two runs
-benchmark_compare results_before.json results_after.json
+make bench         # release build, runs every bench_* binary
+make shell         # inside it, for a filter or JSON output:
+cmake-build-linux-release/bin/bench_example --benchmark_filter=BM_MyFunction
+cmake-build-linux-release/bin/bench_example --benchmark_out=results.json --benchmark_out_format=json
 ```
 
-Sample output:
-```
-Benchmark                Time        CPU      Iterations
---------------------------------------------------------
-BM_VectorPushBack       45.2 ns    45.1 ns    15000000
-BM_MapInsert           120.5 ns   120.3 ns     5800000
-```
-
-Benchmarks live in `benchmarks/`. Add new ones following `bench_example.cpp`.
+Every `benchmarks/bench_*.cpp` becomes a program of its own, with no changes to
+`CMakeLists.txt`.
 
 ---
 
 ### Sanitizers
 
-Sanitizers are compiler-based tools that detect runtime errors: buffer overflows, data races, memory leaks, and undefined behaviour.
-
-#### ASan + UBSan + LSan — memory errors and UB
+Compiler instrumentation that detects runtime errors.
 
 ```bash
-cmake --preset linux-asan && cmake --build --preset linux-asan
-cd cmake-build-linux-asan && ctest --output-on-failure
+make asan          # AddressSanitizer: out-of-bounds, use-after-free, double free, leaks
+make ubsan         # UndefinedBehaviorSanitizer: integer overflow, bad shifts, null dereference
+make tsan          # ThreadSanitizer: data races
 ```
 
-What it catches:
-- **ASan** (AddressSanitizer) — out-of-bounds access, use-after-free, double-free
-- **UBSan** (UndefinedBehaviorSanitizer) — integer overflow, negative shift, null pointer dereference
-- **LSan** (LeakSanitizer) — memory leaks
+> Sanitizers are not combined: each target builds and runs separately, and in CI
+> they are parallel jobs.
 
-#### MSan — uninitialized memory
-
-```bash
-cmake --preset linux-msan && cmake --build --preset linux-msan
-cd cmake-build-linux-msan && ctest --output-on-failure
-```
-
-Catches reads from uninitialized memory. **Clang only.**
-
-#### TSan — data races
-
-```bash
-cmake --preset linux-tsan && cmake --build --preset linux-tsan
-cd cmake-build-linux-tsan && ctest --output-on-failure
-```
-
-Catches data races in multithreaded code.
-
-> Sanitizers cannot be combined with each other — each runs separately. In CI they run as parallel jobs.
+There is no MemorySanitizer target: it needs an instrumented C++ standard library,
+which Debian does not ship. Use `make memcheck` for uninitialized memory.
 
 ---
 
 ### Valgrind
 
-Valgrind works without recompilation — it analyses an already-built Debug binary.
-
-#### Memcheck — memory errors
+Analyses a normal debug binary, no instrumentation needed.
 
 ```bash
-# All tests via ctest (CI and pre-commit mode)
-tools/profiler/run-memcheck.sh
-
-# Specific binary
-tools/profiler/run-memcheck.sh my_binary
+make memcheck                  # all tests: bad accesses, leaks, uninitialized memory
+make helgrind                  # data races
+make drd                       # data races, faster and less precise
+make memcheck BIN=my_binary    # one binary
 ```
 
-Catches: out-of-bounds access, use-after-free, memory leaks, invalid syscalls.
-
-#### Helgrind — data races
-
-```bash
-# All tests
-tools/profiler/run-helgrind.sh
-
-# Specific binary
-tools/profiler/run-helgrind.sh my_binary
-```
-
-Similar to TSan, but no recompilation needed. Slower, but works on any binary.
-
-#### DRD — data races (alternative)
-
-```bash
-tools/profiler/run-drd.sh          # all tests
-tools/profiler/run-drd.sh my_binary
-```
-
-Less precise than Helgrind, but faster.
-
-> **When to use what:** Sanitizers — faster, convenient during development. Valgrind — for final verification or when recompilation is not possible.
+> **When to use what:** sanitizers are faster and convenient while developing;
+> Valgrind is for a final check or when rebuilding is not an option.
 
 ---
 
 ### C++ Profiling
 
-#### Callgrind — call graph and CPU time
-
 ```bash
-tools/profiler/run-callgrind.sh my_binary
-# Output: profiles/callgrind.out
+make callgrind BIN=my_binary   # CPU time and call graph  -> profiles/callgrind.out
+make cachegrind BIN=my_binary  # cache misses             -> profiles/cachegrind.out
+make massif BIN=my_binary      # heap usage over time     -> profiles/massif.out
+make profile                   # all of the above
+make opt-report                # what the optimizer inlined, vectorized or missed
+                               #                          -> profiles/opt-report/
 ```
 
-Visualize: upload `callgrind.out` to [speedscope.app](https://speedscope.app) — interactive flamegraph in the browser.
-
-Shows: which functions consume the most CPU, call graph, instruction counts.
-
-#### Cachegrind — cache misses
-
-```bash
-tools/profiler/run-cachegrind.sh my_binary
-# Output: profiles/cachegrind.out
-```
-
-Shows: L1/L2/L3 cache miss counts, branch misprediction. Helps optimize memory access patterns.
-
-#### Massif — heap usage
-
-```bash
-tools/profiler/run-massif.sh my_binary
-# Output: profiles/massif.out (with text report in stdout)
-```
-
-Shows: heap growth and shrinkage over time, allocation peaks.
-
-#### perf — system profiling
-
-```bash
-tools/profiler/run-perf.sh my_binary
-```
-
-Fast Linux sampling profiler. Shows hot spots with minimal overhead.
+`callgrind.out` opens in [speedscope.app](https://speedscope.app) as an
+interactive flame graph.
 
 ---
 
-### Python Profiling (hybrid + python/pure)
+### Python Profiling
 
-#### cProfile — function call statistics
+| Python | Hybrid | Output |
+| --- | --- | --- |
+| `make profile-cpu` | `make profile-py-cpu` | `profiles/profile.prof` (cProfile; view with snakeviz) |
+| `make profile-mem` | `make profile-py-mem` | `profiles/memory_stats.txt` (tracemalloc, top allocations) |
+| `make profile-spy` | `make profile-py-spy` | `profiles/pyspy.svg` (py-spy flame graph) |
 
-```bash
-tools/profiler/profile-python.sh
-# Output: profiles/profile.prof — visualize: snakeviz profiles/profile.prof
-```
+`make profile` runs all of them.
 
-Shows: call count per function, total and average time. Visualise interactively with snakeviz in the browser.
+---
 
-#### tracemalloc — memory usage
-
-```bash
-tools/profiler/profile-memory.sh
-# Output: profiles/memory_stats.txt
-```
-
-Shows: top-10 memory allocations by line.
-
-#### py-spy — sampling profiler without code changes
+### Godot
 
 ```bash
-tools/profiler/profile-spy.sh
-# Output: profiles/pyspy.svg — open in browser
+make edit          # open the editor on the host (downloads the pinned Godot once)
+make run           # run the game
+make import        # re-import the assets
+make export        # headless export for Linux and Windows into build/
 ```
-
-Works without any code changes, minimal overhead. SVG flamegraph: open in browser, click blocks to zoom.
 
 ---
 
 ### Documentation
 
-#### C/C++ Pure — Doxygen
-
 ```bash
-# Generate documentation
-doxygen Doxyfile
-
-# Open in browser
-xdg-open docs/html/index.html
+make docs
 ```
 
-Document your code with comments:
+| Template | Built with | Open |
+| --- | --- | --- |
+| C/C++ | Doxygen | `docs/cpp/generated/html/index.html` |
+| Python | Sphinx + furo | `docs/python/_build/html/index.html` |
+| Hybrid | Doxygen + Sphinx with Breathe (one site) | `docs/python/_build/html/index.html` |
+
+Document C/C++ code with comments:
+
 ```cpp
 /// @brief Computes the sum of two numbers
 /// @param a first operand
@@ -842,34 +638,25 @@ Document your code with comments:
 int add(int a, int b);
 ```
 
-#### Hybrid & Python Pure — Sphinx
+CI publishes the documentation to GitHub Pages on every push to `main`.
+
+---
+
+## Working on the Templates
 
 ```bash
-# Build documentation
-cd docs && make html
-
-# Open in browser
-xdg-open docs/_build/html/index.html
+make lint     # shellcheck and the basic checks
+make smoke    # generate every template and flag variant and check the result
 ```
 
-The hybrid template uses **Breathe** to import the C++ API from Doxygen into Sphinx — C++ and Python documentation is built into a unified site with the **furo** theme (dark mode support).
-
-#### Publishing
-
-- **GitHub Pages** — all templates: automatically on every push to `main`
-- **ReadTheDocs** — Hybrid and Python Pure only: automatically on every push (all branches and tags, with versioning)
-
-To set up ReadTheDocs (Hybrid / Python Pure):
-1. Connect your repository at [readthedocs.org](https://readthedocs.org)
-2. ReadTheDocs will detect `.readthedocs.yaml` automatically and build on every push
+The repository has its own Dev Container. CI runs the two commands above and then
+builds one real project of each kind.
 
 ---
 
 ## License
 
-**MIT License** — Copyright © 2025–2026 Vais Vaisov
-
-Free to use, modify, and distribute.
+**MIT License** — Copyright © 2025–2027 Vais Vaisov. See [LICENSE](LICENSE).
 
 ---
 
