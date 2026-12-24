@@ -102,6 +102,12 @@ COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
     ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
+# gh comes from GitHub's own apt repository: Debian's version is far behind.
+RUN curl -fsSL --retry 3 -o /usr/share/keyrings/githubcli.gpg \
+        https://cli.github.com/packages/githubcli-archive-keyring.gpg && \
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli.gpg] https://cli.github.com/packages stable main" \
+        > /etc/apt/sources.list.d/github-cli.list
+
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         fzf \
@@ -109,7 +115,6 @@ RUN apt-get update && \
         git-delta \
         less \
         libatomic1 \
-        neovim \
         openssh-client \
         ripgrep \
         sudo \
@@ -137,6 +142,24 @@ RUN set -eu; \
     tar -xzf "/tmp/${tgz}" -C /usr/local/bin lazydocker; \
     rm -f "/tmp/${tgz}" /tmp/checksums.txt
 
+# Neovim from the upstream release (Debian's is far behind), checked by SHA-256.
+ARG NEOVIM_VERSION=0.13.0
+ARG NEOVIM_SHA256_AMD64=c5729f72f4e1928b5a986237f6b9e0751471724734389c3d6110dab857a805a0
+ARG NEOVIM_SHA256_ARM64=2b7008f7f7dbf794b5d9e9a21422d629b4e46df98954b67eca1e0700c21f98b8
+RUN set -eu; \
+    case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
+        amd64) na=x86_64; sum="$NEOVIM_SHA256_AMD64" ;; \
+        arm64) na=arm64; sum="$NEOVIM_SHA256_ARM64" ;; \
+        *) echo "unsupported architecture" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL --retry 3 -o /tmp/nvim.tar.gz \
+        "https://github.com/neovim/neovim/releases/download/v${NEOVIM_VERSION}/nvim-linux-${na}.tar.gz"; \
+    echo "$sum  /tmp/nvim.tar.gz" | sha256sum -c -; \
+    mkdir -p /opt/nvim; \
+    tar -xzf /tmp/nvim.tar.gz -C /opt/nvim --strip-components=1; \
+    ln -s /opt/nvim/bin/nvim /usr/local/bin/nvim; \
+    rm /tmp/nvim.tar.gz
+
 # AI agents: Claude Code, and Qwen Code (works with OpenAI, Anthropic, Gemini and
 # Qwen APIs and with local models). `latest` follows the agents' fast release
 # cadence; pin a version with --build-arg for a reproducible image.
@@ -152,13 +175,13 @@ RUN npm install -g \
         "@qwen-code/qwen-code@${QWEN_CODE_VERSION}" && \
     npm cache clean --force
 
-# /home/vscode/.config is created here, owned by vscode, on purpose: devcontainer.json
-# bind-mounts ~/.config/gh into it, and when the parent folder is missing Docker
-# creates it as root, which then blocks every other tool (lazydocker, nvim, ...).
+# ~/.config/gh is created here, owned by vscode, on purpose: devcontainer.json
+# mounts a volume on it, and a folder missing from the image would be owned by
+# root, so gh could not save the login (nor other tools use ~/.config).
 RUN useradd -m -u 1000 -s /usr/bin/zsh vscode && \
     echo "vscode ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/vscode && \
     chmod 0440 /etc/sudoers.d/vscode && \
-    mkdir -p /commandhistory /home/vscode/.claude /home/vscode/.qwen /home/vscode/.config && \
+    mkdir -p /commandhistory /home/vscode/.claude /home/vscode/.qwen /home/vscode/.config/gh && \
     touch /commandhistory/.zsh_history && \
     chown -R vscode:vscode /commandhistory /home/vscode/.claude /home/vscode/.qwen /home/vscode/.config
 
@@ -166,7 +189,7 @@ USER vscode
 
 # oh-my-zsh and Powerlevel10k, each fetched at an exact commit (a branch or a
 # tag can move, a commit cannot) instead of piping an install script from master.
-ARG OMZ_COMMIT=0893db3e715cd36b26095739aa6ea546d6cf77fc
+ARG OMZ_COMMIT=85eb471f60886ff4344dc7ede65b247640ccb287
 ARG P10K_COMMIT=50a35cc8d9f1488d18fb8aea6cddcfc31189cc9f
 RUN set -eu; \
     fetch_commit() { \

@@ -7,9 +7,7 @@
 include mk/common.mk
 include godot.version
 
-PROJECT      := $(notdir $(CURDIR))
-IMAGE        ?= $(PROJECT)-dev
-IMAGE_EXPORT ?= $(PROJECT)-export
+IMAGE_EXPORT ?= $(patsubst %-dev,%,$(IMAGE))-export
 NETWORK      ?= --network=host
 
 ifeq ($(MODE),host)

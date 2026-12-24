@@ -50,11 +50,11 @@
     "source=${localWorkspaceFolderBasename}-zshhistory,target=/commandhistory,type=volume",
     "source=${localWorkspaceFolderBasename}-claude-config,target=/home/vscode/.claude,type=volume",
     "source=${localWorkspaceFolderBasename}-qwen-config,target=/home/vscode/.qwen,type=volume",
-    "source=${localEnv:HOME}/.config/gh,target=/home/vscode/.config/gh,type=bind,readonly"
+    "source=${localWorkspaceFolderBasename}-gh-config,target=/home/vscode/.config/gh,type=volume"
   ],
   "containerEnv": {
     "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
     "DEVCONTAINER": "true"
   },
-  "postCreateCommand": "git config --global credential.helper '!gh auth git-credential' && godot --version && claude --version && qwen --version && pre-commit install && pre-commit install --hook-type commit-msg"
+  "postCreateCommand": "godot --version && claude --version && qwen --version && pre-commit install && pre-commit install --hook-type commit-msg && bash .devcontainer/gh-login.sh"
 }
