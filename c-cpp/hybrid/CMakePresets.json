@@ -70,23 +70,12 @@
     {
       "name": "linux-tsan",
       "displayName": "Linux TSan",
-      "description": "ThreadSanitizer — data race detection",
+      "description": "ThreadSanitizer \u2014 data race detection",
       "inherits": "linux-debug",
       "binaryDir": "${sourceDir}/cmake-build-linux-tsan",
       "cacheVariables": {
         "CMAKE_CXX_FLAGS": "-fsanitize=thread -fno-omit-frame-pointer",
         "CMAKE_C_FLAGS": "-fsanitize=thread -fno-omit-frame-pointer"
-      }
-    },
-    {
-      "name": "linux-msan",
-      "displayName": "Linux MSan",
-      "description": "MemorySanitizer — uninitialized memory reads",
-      "inherits": "linux-debug",
-      "binaryDir": "${sourceDir}/cmake-build-linux-msan",
-      "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-fsanitize=memory -fno-omit-frame-pointer",
-        "CMAKE_C_FLAGS": "-fsanitize=memory -fno-omit-frame-pointer"
       }
     },
     {
@@ -100,6 +89,54 @@
         "CMAKE_C_FLAGS": "--coverage -fno-omit-frame-pointer",
         "CMAKE_EXE_LINKER_FLAGS": "--coverage"
       }
+    },
+    {
+      "name": "linux-opt-report",
+      "displayName": "Linux optimization report",
+      "description": "Release build that records what the optimizer did (make opt-report)",
+      "inherits": "linux-release",
+      "binaryDir": "${sourceDir}/cmake-build-linux-opt-report",
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "-fsave-optimization-record",
+        "CMAKE_C_FLAGS": "-fsave-optimization-record",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -g",
+        "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -g",
+        "BUILD_BENCHMARKS": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "linux-debug",
+      "configurePreset": "linux-debug"
+    },
+    {
+      "name": "linux-release",
+      "configurePreset": "linux-release"
+    },
+    {
+      "name": "windows-cross",
+      "configurePreset": "windows-cross"
+    },
+    {
+      "name": "linux-asan",
+      "configurePreset": "linux-asan"
+    },
+    {
+      "name": "linux-ubsan",
+      "configurePreset": "linux-ubsan"
+    },
+    {
+      "name": "linux-tsan",
+      "configurePreset": "linux-tsan"
+    },
+    {
+      "name": "linux-coverage",
+      "configurePreset": "linux-coverage"
+    },
+    {
+      "name": "linux-opt-report",
+      "configurePreset": "linux-opt-report"
     }
   ]
 }

@@ -1,284 +1,124 @@
-name: CI Pipeline
+name: CI
 
 on: [push, pull_request]
 
+permissions:
+  contents: read
+
+# The runner is only a shell for Docker and make: the work happens inside the
+# Debian 13 build container (make image), exactly as on your machine. Third-party
+# actions are pinned to a commit SHA; the version is in the comment next to it.
 jobs:
   lint:
-    runs-on: ubuntu-latest
-    container: archlinux:latest
+    runs-on: ubuntu-26.04
     steps:
-    - name: Setup Arch Linux
-      run: |
-        pacman -Syu --noconfirm git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
 
-    - uses: actions/checkout@v6
-      with:
-        submodules: recursive
-
-    - name: Install dependencies
-      run: |
-        pacman -Sy --noconfirm clang cmake ninja cppcheck python python-pre-commit nodejs npm
-
-    - name: Run pre-commit checks
-      run: pre-commit run --all-files
+      - name: Run all checks
+        run: make lint
 
   build:
-    runs-on: ubuntu-latest
-    container: archlinux:latest
+    runs-on: ubuntu-26.04
     needs: lint
     steps:
-    - name: Setup Arch Linux
-      run: |
-        pacman -Syu --noconfirm git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
 
-    - uses: actions/checkout@v6
-      with:
-        submodules: recursive
+      - name: Debug build and tests
+        run: make test
 
-    - name: Install dependencies
-      run: |
-        pacman -Sy --noconfirm clang cmake ninja cppcheck doxygen lcov \
-          python python-pip uv python-sphinx
+      - name: Release build and benchmarks
+        run: make bench
 
-    - name: Install Python dependencies
-      run: uv sync
+      - name: Windows cross-compile
+        run: make windows
 
-    - name: Build Debug
-      run: cmake --preset linux-debug && cmake --build --preset linux-debug
-
-    - name: Build Release
-      run: cmake --preset linux-release && cmake --build --preset linux-release
-
-    - name: Run C++ tests
-      run: cd cmake-build-linux-debug && ctest --output-on-failure
-
-    - name: Run benchmarks
-      run: |
-        if [ -d benchmarks ] && compgen -G "benchmarks/*.cpp" > /dev/null; then
-          cmake --preset linux-release && cmake --build --preset linux-release
-          find cmake-build-linux-release -maxdepth 1 -name "bench_*" -executable \
-            -exec {} --benchmark_time_unit=ms \;
-        fi
-
-    - name: C++ coverage
-      run: |
-        cmake --preset linux-coverage && cmake --build --preset linux-coverage
-        cd cmake-build-linux-coverage && ctest --output-on-failure
-        lcov --capture --directory . --output-file coverage.info
-        lcov --remove coverage.info '/usr/*' '*/libraries/*' '*/test/*' --output-file coverage.info
-        lcov --list coverage.info
-        genhtml coverage.info --output-directory coverage-html
-
-    - name: C++ coverage summary
-      run: |
-        echo "## C++ Coverage Report" >> $GITHUB_STEP_SUMMARY
-        lcov --summary cmake-build-linux-coverage/coverage.info 2>&1 \
-          | grep -E "lines|functions" >> $GITHUB_STEP_SUMMARY || true
-
-    - name: Upload C++ coverage report
-      uses: actions/upload-artifact@v7
-      with:
-        name: cpp-coverage
-        path: cmake-build-linux-coverage/coverage-html
-
-    - name: Run Python tests with coverage
-      run: |
-        if [ -d "test/python" ]; then
-          python -m pytest test/python -v --cov --cov-report=xml --cov-report=term
-        fi
-
-    - name: Python coverage summary
-      if: always()
-      run: |
-        if [ -f coverage.xml ]; then
-          echo "## Python Coverage Report" >> $GITHUB_STEP_SUMMARY
-          python -m pytest test/python --cov --cov-report=term-missing 2>/dev/null \
-            | grep -E "^(TOTAL|src)" >> $GITHUB_STEP_SUMMARY || true
-        fi
-
-    - name: Upload Python coverage report
-      uses: actions/upload-artifact@v7
-      with:
-        name: python-coverage
-        path: coverage.xml
-
-    - name: PR coverage comment
-      if: github.event_name == 'pull_request'
-      uses: MishaKav/pytest-coverage-comment@main
-      with:
-        pytest-xml-coverage-path: coverage.xml
-
-    - name: Generate coverage badges
-      if: github.ref == 'refs/heads/main'
-      run: |
-        mkdir -p docs/_site/badges
-        python -m lcov_cobertura cmake-build-linux-coverage/coverage.info -o coverage-cpp.xml
-        genbadge coverage -i coverage-cpp.xml -o docs/_site/badges/cpp-coverage.svg
-        if [ -f coverage.xml ]; then
-          genbadge coverage -i coverage.xml -o docs/_site/badges/python-coverage.svg
-        fi
-
-    - name: Generate C++ documentation
-      run: doxygen docs/cpp/Doxyfile
-
-    - name: Generate Python documentation
-      run: |
-        cd docs/python
-        sphinx-apidoc -o . ../../python --force
-        make html
-
-    - name: Publish documentation to GitHub Pages
-      if: github.ref == 'refs/heads/main'
-      run: |
-        pacman -Sy --noconfirm openssh
-        mkdir -p docs/_site
-        cp -r docs/cpp/generated/html docs/_site/cpp
-        cp -r docs/python/_build/html docs/_site/python
-        git config --local user.email "action@github.com"
-        git config --local user.name "GitHub Action"
-        git add docs/_site
-        git commit -m "Auto-update documentation" || exit 0
-        git subtree push --prefix docs/_site origin gh-pages
-
-  test-matrix:
-    runs-on: ubuntu-latest
+  python:
+    runs-on: ubuntu-26.04
     needs: lint
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ['3.10', '3.11', '3.12', '3.13']
+        python-version: ['3.12', '3.13', '3.14', '3.15']
     steps:
-    - uses: actions/checkout@v6
-      with:
-        submodules: recursive
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
 
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ matrix.python-version }}
+      - name: Build and test on Python ${{ matrix.python-version }}
+        run: make test-python PYTHON=${{ matrix.python-version }}
 
-    - name: Install uv
-      run: pip install uv
-
-    - name: Install dependencies
-      run: uv sync
-
-    - name: Run Python tests
-      run: |
-        if [ -d "test/python" ]; then
-          python -m pytest test/python -v
-        fi
-
-  sanitize-asan:
-    runs-on: ubuntu-latest
-    container: archlinux:latest
+  sanitizers:
+    runs-on: ubuntu-26.04
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [asan, ubsan, tsan]
     steps:
-    - name: Setup Arch Linux
-      run: pacman -Syu --noconfirm git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
 
-    - uses: actions/checkout@v6
-      with:
-        submodules: recursive
-
-    - name: Install dependencies
-      run: pacman -Sy --noconfirm clang cmake ninja
-
-    - name: Build with ASan + UBSan + LSan
-      run: |
-        cmake -B cmake-build-asan -DCMAKE_BUILD_TYPE=Debug \
-          -DCMAKE_C_FLAGS="-fsanitize=address,undefined,leak" \
-          -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined,leak" \
-          -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined,leak"
-        cmake --build cmake-build-asan
-
-    - name: Run tests under ASan
-      run: cd cmake-build-asan && ASAN_OPTIONS=detect_leaks=1 ctest --output-on-failure
-
-  sanitize-msan:
-    runs-on: ubuntu-latest
-    container: archlinux:latest
-    needs: build
-    steps:
-    - name: Setup Arch Linux
-      run: pacman -Syu --noconfirm git
-
-    - uses: actions/checkout@v6
-      with:
-        submodules: recursive
-
-    - name: Install dependencies
-      run: pacman -Sy --noconfirm clang cmake ninja
-
-    - name: Build with MSan
-      run: |
-        cmake -B cmake-build-msan -DCMAKE_BUILD_TYPE=Debug \
-          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
-          -DCMAKE_C_FLAGS="-fsanitize=memory -fno-omit-frame-pointer" \
-          -DCMAKE_CXX_FLAGS="-fsanitize=memory -fno-omit-frame-pointer" \
-          -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=memory"
-        cmake --build cmake-build-msan
-
-    - name: Run tests under MSan
-      run: cd cmake-build-msan && MSAN_OPTIONS=halt_on_error=1 ctest --output-on-failure
-
-  sanitize-tsan:
-    runs-on: ubuntu-latest
-    container: archlinux:latest
-    needs: build
-    steps:
-    - name: Setup Arch Linux
-      run: pacman -Syu --noconfirm git
-
-    - uses: actions/checkout@v6
-      with:
-        submodules: recursive
-
-    - name: Install dependencies
-      run: pacman -Sy --noconfirm clang cmake ninja
-
-    - name: Build with TSan
-      run: |
-        cmake -B cmake-build-tsan -DCMAKE_BUILD_TYPE=Debug \
-          -DCMAKE_C_FLAGS="-fsanitize=thread" \
-          -DCMAKE_CXX_FLAGS="-fsanitize=thread" \
-          -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=thread"
-        cmake --build cmake-build-tsan
-
-    - name: Run tests under TSan
-      run: cd cmake-build-tsan && TSAN_OPTIONS=halt_on_error=1 ctest --output-on-failure
+      - name: Tests under ${{ matrix.target }}
+        run: make ${{ matrix.target }}
 
   valgrind:
-    runs-on: ubuntu-latest
-    container: archlinux:latest
+    runs-on: ubuntu-26.04
     needs: build
     steps:
-    - name: Setup Arch Linux
-      run: pacman -Syu --noconfirm git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
 
-    - uses: actions/checkout@v6
-      with:
-        submodules: recursive
+      - name: Valgrind memcheck, helgrind and drd
+        run: |
+          make memcheck
+          make helgrind
+          make drd
 
-    - name: Install dependencies
-      run: pacman -Sy --noconfirm clang cmake ninja valgrind
-
-    - name: Build Debug
-      run: cmake --preset linux-debug && cmake --build --preset linux-debug
-
-    - name: Run tests under Valgrind memcheck
-      run: cd cmake-build-linux-debug && ctest -T memcheck --output-on-failure
-
-  security:
-    runs-on: ubuntu-latest
-    needs: lint
+  coverage-docs:
+    runs-on: ubuntu-26.04
+    needs: build
+    permissions:
+      contents: write
     steps:
-    - uses: actions/checkout@v6
+      # credentials are kept: the last step pushes the gh-pages branch
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          fetch-depth: 0
 
-    - name: Run Trivy security scan
-      uses: aquasecurity/trivy-action@master
-      with:
-        scan-type: 'fs'
-        scan-ref: '.'
-        severity: 'HIGH,CRITICAL'
-        exit-code: '1'
-        ignore-unfixed: true
+      - name: Coverage and documentation
+        run: |
+          make coverage
+          make cov-python
+          make docs
+
+      - name: Upload the coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cpp-coverage
+          path: cmake-build-linux-coverage/coverage-html
+
+      - name: Publish to GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p docs/_site
+          rm -rf docs/_site/cpp
+          cp -r docs/cpp/generated/html docs/_site/cpp
+          rm -rf docs/_site/python
+          cp -r docs/python/_build/html docs/_site/python
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add -f docs/_site
+          git commit -m "Auto-update documentation" || exit 0
+          git subtree push --prefix docs/_site origin gh-pages

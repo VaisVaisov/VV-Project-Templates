@@ -12,6 +12,6 @@ fi
 BINARY=$1
 mkdir -p profiles
 
-valgrind --tool=callgrind --callgrind-out-file=./profiles/callgrind.out ./bin/"$BINARY"
+valgrind --tool=callgrind --callgrind-out-file=./profiles/callgrind.out ./cmake-build-linux-debug/bin/"$BINARY"
 
 echo "Saved: profiles/callgrind.out — visualize: speedscope.app"

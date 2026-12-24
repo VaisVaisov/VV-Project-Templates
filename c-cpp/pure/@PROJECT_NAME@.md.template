@@ -10,7 +10,7 @@
 
 <!-- ADAPT: Describe your project in 2-3 sentences -->
 
-**Tech stack:** C++20 · GoogleTest · CMake · Ninja
+**Tech stack:** C++20 / C11 · Clang 23 · CMake + Ninja · GoogleTest · Google Benchmark · Docker (Debian 13)
 
 ---
 
@@ -20,24 +20,35 @@
 
 ```
 @PROJECT_NAME@/
-├── include/        ← public headers
-├── src/            ← C++ implementation
-├── test/cpp/       ← GoogleTest
-├── docs/cpp/       ← Doxygen
-└── tools/profiler/ ← profiling scripts
+├── src/              ← sources (entry point: src/main.cpp)
+├── include/          ← headers
+├── test/cpp/         ← GoogleTest (every test_*.cpp is picked up)
+├── benchmarks/       ← Google Benchmark
+├── tools/profiler/   ← valgrind tools
+├── CMakePresets.json ← build variants, each in cmake-build-<preset>/
+└── Makefile          ← the single entry point
 ```
 
 ---
 
 ## Build & Test
 
-```bash
-# Debug / Release
-cmake --preset linux-debug && cmake --build --preset linux-debug
-cmake --preset linux-release && cmake --build --preset linux-release
+Everything goes through `make` (run `make help`); the work happens in the build
+container.
 
-# Tests
-cd cmake-build-linux-debug && ctest --output-on-failure
+```bash
+make build        # debug build
+make test         # build and run the tests
+make release      # release build
+make windows      # cross-compile to .exe
+make asan         # also: ubsan, tsan
+make coverage     # HTML coverage report
+make memcheck     # valgrind (also: helgrind, drd)
+make opt-report   # what the optimizer did and why (HTML)
+make lint         # every check: format, clang-tidy, cppcheck, valgrind
+make fmt          # format
+make docs         # Doxygen
+make hooks        # install git hooks (once, on the host)
 ```
 
 ---

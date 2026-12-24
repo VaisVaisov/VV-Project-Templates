@@ -1,7 +1,7 @@
 #include <benchmark/benchmark.h>
 
 // Example benchmark — replace with your own function under test
-static void BM_VectorPushBack(benchmark::State& state) {
+static void BM_VectorPushBack(benchmark::State &state) {
     for (auto _ : state) {
         std::vector<int> v;
         v.reserve(state.range(0));

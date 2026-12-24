@@ -64,11 +64,8 @@ coverage.xml
 .hypothesis/
 .pytest_cache/
 
-# pyenv
-.python-version
-
 # Sphinx
-docs/_build/
+docs/python/_build/
 
 # Jupyter Notebook
 .ipynb_checkpoints
@@ -113,7 +110,6 @@ CMakeCache.txt
 CMakeFiles/
 CMakeScripts/
 Testing/
-Makefile
 cmake_install.cmake
 install_manifest.txt
 compile_commands.json
@@ -173,3 +169,10 @@ keys/
 
 # Local configs
 .local/
+
+# Build container caches (see .devcontainer/run.sh)
+.cache/
+
+# Profiler results and generated documentation
+profiles/
+docs/cpp/generated/

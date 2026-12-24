@@ -1,5 +1,5 @@
-PROJECT_NAME           = "@PROJECT_NAME@/"
-OUTPUT_DIRECTORY       = docs
+PROJECT_NAME           = "@PROJECT_NAME@"
+OUTPUT_DIRECTORY       = docs/cpp/generated
 GENERATE_HTML          = YES
 HTML_OUTPUT            = html
 GENERATE_XML           = YES

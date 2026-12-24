@@ -5,41 +5,38 @@ on:
     tags:
       - 'v*'
 
+# A tag with a hyphen (SemVer pre-release such as v0.1.0-alpha.1) is published
+# as a pre-release.
 jobs:
   release:
-    runs-on: ubuntu-latest
-    container: archlinux:latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     steps:
-    - name: Setup Arch Linux
-      run: |
-        pacman -Syu --noconfirm git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
 
-    - uses: actions/checkout@v6
-      with:
-        submodules: recursive
-        fetch-depth: 0
+      - name: Release builds (Linux and Windows)
+        run: |
+          make release
+          make windows
 
-    - name: Install dependencies
-      run: |
-        pacman -Sy --noconfirm clang cmake ninja git-cliff
+      - name: Package the builds
+        run: |
+          name="${GITHUB_REPOSITORY#*/}-${GITHUB_REF_NAME}"
+          mkdir -p dist
+          tar -czf "dist/${name}-linux-x86_64.tar.gz" -C cmake-build-linux-release/bin .
+          (cd cmake-build-windows/bin && zip -qr "../../dist/${name}-windows-x86_64.zip" .)
 
-    - name: Build Release
-      run: cmake --preset linux-release && cmake --build --preset linux-release
+      - name: Generate the changelog
+        run: pipx run git-cliff==2.14.2 --current --output CHANGELOG.md
 
-    - name: Package binaries
-      run: |
-        mkdir -p release-artifacts
-        find cmake-build-linux-release -maxdepth 1 -type f -executable \
-          -exec cp {} release-artifacts/ \;
-        tar -czf release-artifacts.tar.gz release-artifacts/
-
-    - name: Generate CHANGELOG
-      run: git cliff --current --output CHANGELOG.md
-
-    - name: Create GitHub Release
-      uses: softprops/action-gh-release@v2
-      with:
-        files: release-artifacts.tar.gz
-        body_path: CHANGELOG.md
+      - name: Publish the GitHub release
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
+        with:
+          files: dist/*
+          body_path: CHANGELOG.md
+          prerelease: ${{ contains(github.ref_name, '-') }}

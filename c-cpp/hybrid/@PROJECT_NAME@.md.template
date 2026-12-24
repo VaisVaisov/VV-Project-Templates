@@ -10,7 +10,7 @@
 
 <!-- ADAPT: Describe your project in 2-3 sentences -->
 
-**Tech stack:** C++20 · Cython · Python · GoogleTest · pytest · CMake · Ninja
+**Tech stack:** C++20 / C11 · Clang 23 · CMake + Ninja · Cython · Python (`.python-version`) · uv · GoogleTest · pytest · Docker (Debian 13)
 
 ---
 
@@ -20,33 +20,34 @@
 
 ```
 @PROJECT_NAME@/
-├── include/        ← public headers
-├── src/            ← C++ implementation
-├── cython/         ← Python bindings (Cython)
-├── python/         ← Python scripts
-├── test/cpp/       ← GoogleTest
-├── test/python/    ← pytest
-├── docs/           ← Doxygen (C++) + Sphinx (Python)
-└── tools/profiler/ ← profiling scripts
+├── src/, include/    ← C/C++ sources and headers
+├── cython/           ← wrapper.pyx (the bridge) and setup.py
+├── python/           ← Python code (entry point: python/main.py)
+├── test/cpp/         ← GoogleTest (every test_*.cpp is picked up)
+├── test/python/      ← pytest
+├── CMakePresets.json ← build variants, each in cmake-build-<preset>/
+└── Makefile          ← the single entry point
 ```
+
+The Python module is built by CMake into `cmake-build-<preset>/python/`.
 
 ---
 
 ## Build & Test
 
+Everything goes through `make` (run `make help`); the work happens in the build
+container.
+
 ```bash
-# Debug / Release
-cmake --preset linux-debug && cmake --build --preset linux-debug
-cmake --preset linux-release && cmake --build --preset linux-release
-
-# C++ tests
-cd cmake-build-linux-debug && ctest --output-on-failure
-
-# Python tests
-python -m pytest test/python -v
-
-# Python binding
-cd cython && python setup.py build_ext --inplace
+make test               # build, then C++ and Python tests
+make test PYTHON=3.12   # on another Python version
+make release            # release build
+make windows            # cross-compile the C++ part to .exe
+make coverage           # C++ coverage; make cov-python for Python
+make lint               # every check for both languages
+make fmt                # format
+make docs               # Doxygen + Sphinx
+make hooks              # install git hooks (once, on the host)
 ```
 
 ---

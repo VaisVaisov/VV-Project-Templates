@@ -24,4 +24,5 @@
 *.a binary
 *.bin binary
 *.hex binary
-
+Makefile text eol=lf
+*.mk text eol=lf

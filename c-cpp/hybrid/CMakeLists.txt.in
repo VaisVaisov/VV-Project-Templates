@@ -7,48 +7,33 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Output directories
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin)
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/lib)
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/lib)
+# Output directories: inside each build folder, so presets never overwrite
+# each other's binaries
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 
-# Find Python
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
+# Enable testing (CTest also configures `ctest -T memcheck`)
+include(CTest)
 
-# Path to virtual environment
-if(EXISTS ${CMAKE_SOURCE_DIR}/.venv/bin/python)
-    set(PYTHON_EXECUTABLE ${CMAKE_SOURCE_DIR}/.venv/bin/python)
-else()
-    set(PYTHON_EXECUTABLE Python3_EXECUTABLE)
+# Python and Cython. `make` runs cmake inside the uv environment, so take its
+# interpreter (also after switching with PYTHON=3.12).
+if(DEFINED ENV{VIRTUAL_ENV})
+    set(Python3_EXECUTABLE "$ENV{VIRTUAL_ENV}/bin/python" CACHE FILEPATH "" FORCE)
 endif()
 
-# Cython paths
-set(SETUP_PY ${CMAKE_SOURCE_DIR}/cython/setup.py)
-set(CYTHON_BUILD_DIR ${CMAKE_SOURCE_DIR}/cython/build)
-
-# Target: build Cython module
-if(EXISTS ${SETUP_PY})
+# The extension is built for this machine only, not for the Windows cross build
+if(NOT CMAKE_CROSSCOMPILING)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_custom_target(
         build_cython ALL
-        COMMAND ${PYTHON_EXECUTABLE} ${SETUP_PY} build_ext --inplace
+        COMMAND ${CMAKE_COMMAND} -E env CYTHON_OUT=${CMAKE_BINARY_DIR}/python
+                ${Python3_EXECUTABLE} setup.py
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/cython
-        COMMENT "Building Cython module..."
+        COMMENT "Building the Cython module..."
         VERBATIM
     )
-else()
-    message(WARNING "setup.py not found in cython/ — skipping Cython build")
 endif()
-
-# Target: clean Cython
-add_custom_target(
-    clean_cython
-    COMMAND ${CMAKE_COMMAND} -E remove_directory ${CYTHON_BUILD_DIR}
-    COMMAND ${CMAKE_COMMAND} -E remove -f ${CMAKE_SOURCE_DIR}/bin/wrapper*
-    COMMENT "Cleaning Cython build files..."
-)
-
-# Enable testing
-enable_testing()
 
 # Setup googletest
 if(EXISTS ${CMAKE_SOURCE_DIR}/libraries/googletest)
@@ -57,21 +42,46 @@ else()
     include(FetchContent)
     FetchContent_Declare(
         googletest
-        URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
+        URL https://github.com/google/googletest/archive/refs/tags/v1.18.0.zip
     )
     set(gtest_force_shared_crt ON CACHE BOOL "Always use msvcrt.dll" FORCE)
     FetchContent_MakeAvailable(googletest)
 endif()
 
-# C++ tests — add your test executables in test/cpp/
-# Example:
-# if(EXISTS ${CMAKE_SOURCE_DIR}/test/cpp/test_example.cpp)
-#     add_executable(test_example test/cpp/test_example.cpp)
-#     target_link_libraries(test_example GTest::gtest_main your_lib)
-#     add_test(NAME test_example COMMAND test_example)
-# endif()
+# The project's code: every file in src/ except main.cpp is a library that the
+# program, the tests and the benchmarks link to. New files are picked up as is.
+file(GLOB_RECURSE library_sources CONFIGURE_DEPENDS
+    ${CMAKE_SOURCE_DIR}/src/*.cpp ${CMAKE_SOURCE_DIR}/src/*.c)
+list(REMOVE_ITEM library_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
+if(library_sources)
+    add_library(project_code STATIC ${library_sources})
+    target_include_directories(project_code PUBLIC include)
+else()
+    add_library(project_code INTERFACE)
+    target_include_directories(project_code INTERFACE include)
+endif()
+
+# The program itself
+if(EXISTS ${CMAKE_SOURCE_DIR}/src/main.cpp)
+    add_executable(@PROJECT_NAME@ src/main.cpp)
+    target_link_libraries(@PROJECT_NAME@ PRIVATE project_code)
+endif()
+
+# C++ tests: every test/cpp/test_*.cpp is a test of its own
+file(GLOB test_sources CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/test/cpp/test_*.cpp)
+foreach(source IN LISTS test_sources)
+    get_filename_component(name ${source} NAME_WE)
+    add_executable(${name} ${source})
+    target_link_libraries(${name} PRIVATE project_code GTest::gtest_main)
+    add_test(NAME ${name} COMMAND ${name})
+endforeach()
+
+option(BUILD_BENCHMARKS "Build the Google Benchmark targets" ON)
+if(BUILD_BENCHMARKS)
 
 # Setup Google Benchmark
+# It is a third-party library: new compiler warnings in it must not fail our build
+set(BENCHMARK_ENABLE_WERROR OFF CACHE BOOL "" FORCE)
 if(EXISTS ${CMAKE_SOURCE_DIR}/libraries/googlebenchmark)
     set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
     add_subdirectory(libraries/googlebenchmark)
@@ -79,17 +89,18 @@ else()
     include(FetchContent)
     FetchContent_Declare(
         googlebenchmark
-        URL https://github.com/google/benchmark/archive/refs/tags/v1.9.1.zip
+        URL https://github.com/google/benchmark/archive/refs/tags/v1.10.0.zip
     )
     set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(googlebenchmark)
 endif()
 
-# Benchmarks — add your benchmark executables in benchmarks/
-if(EXISTS ${CMAKE_SOURCE_DIR}/benchmarks/bench_example.cpp)
-    add_executable(bench_example benchmarks/bench_example.cpp)
-    target_link_libraries(bench_example benchmark::benchmark)
+# Benchmarks: every benchmarks/bench_*.cpp is a program of its own
+file(GLOB bench_sources CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/benchmarks/bench_*.cpp)
+foreach(source IN LISTS bench_sources)
+    get_filename_component(name ${source} NAME_WE)
+    add_executable(${name} ${source})
+    target_link_libraries(${name} PRIVATE project_code benchmark::benchmark)
+endforeach()
+
 endif()
-# Example for your own benchmarks:
-# add_executable(bench_foo benchmarks/bench_foo.cpp)
-# target_link_libraries(bench_foo benchmark::benchmark your_lib)

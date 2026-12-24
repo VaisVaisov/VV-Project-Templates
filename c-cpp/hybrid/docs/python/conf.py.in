@@ -1,19 +1,24 @@
-project = '@PROJECT_NAME@'
+import sys
+from pathlib import Path
+
+project = "@PROJECT_NAME@"
 # ADAPT: Set your name and update the year
-copyright = '20XX, Project Author'
-author = 'Project Author'
+copyright = "20XX, Project Author"
+author = "Project Author"
+
+# the built Cython module (make docs builds it first)
+ROOT = Path(__file__).resolve().parents[2]
+sys.path += [str(ROOT / "python"), str(ROOT / "cmake-build-linux-debug/python")]
 
 extensions = [
-    'sphinx.ext.autodoc',
-    'sphinx.ext.viewcode',
-    'breathe',
+    "sphinx.ext.autodoc",
+    "sphinx.ext.viewcode",
+    "breathe",
 ]
-templates_path = ['_templates']
 exclude_patterns = []
 
-html_theme = 'furo'
-html_static_path = ['_static']
+html_theme = "furo"
 
 # Breathe configuration (C++ API from Doxygen XML)
-breathe_projects = {'@PROJECT_NAME@': '../xml'}
-breathe_default_project = '@PROJECT_NAME@'
+breathe_projects = {"@PROJECT_NAME@": "../cpp/generated/xml"}
+breathe_default_project = "@PROJECT_NAME@"

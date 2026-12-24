@@ -1,49 +1,52 @@
-# Pre-commit hooks for Hybrid C/C++ + Python project
-# Install: pacman -S python-pre-commit
-# Setup: pre-commit install && pre-commit install --hook-type commit-msg
+# Pre-commit hooks for a hybrid C/C++ + Python project.
+# The same hooks run locally (`make lint`, which builds first) and in CI.
+# Install the git hooks once, on the host:  make hooks
 
 repos:
-  # C/C++ formatting
+  # C/C++ formatting (same major version as the compiler)
   - repo: https://github.com/pre-commit/mirrors-clang-format
-    rev: v22.1.1
+    rev: v23.1.8
     hooks:
       - id: clang-format
         types_or: [c++, c]
 
-  # C/C++ static analysis
+  # C/C++ static analysis. clang-tidy reads compile_commands.json from the debug
+  # build and checks your sources; tests and benchmarks are full of framework
+  # macros and are left out.
   - repo: https://github.com/pocc/pre-commit-hooks
-    rev: v1.3.5
+    rev: v1.5.0
     hooks:
       - id: clang-tidy
-        args: [--config-file=.clang-tidy]
-        exclude: ^cython/
+        args: [--config-file=.clang-tidy, -p=cmake-build-linux-debug]
+        files: ^(src|include)/
       - id: cppcheck
         args: [--enable=warning,style,performance,portability, --suppress=missingIncludeSystem]
-        exclude: ^cython/
 
-  # Python linting and formatting (replaces black + isort + flake8)
+  # Linting and formatting (keep the version equal to ruff in pyproject.toml)
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.15.6
+    rev: v0.17.8
     hooks:
-      - id: ruff
+      - id: ruff-check
         args: [--fix]
       - id: ruff-format
 
-  # Python deep linting
-  - repo: https://github.com/pycqa/pylint
-    rev: v4.0.5
-    hooks:
-      - id: pylint
-        args: [--max-line-length=100, --disable=C0114,C0115,C0116]
-
-  # Python type checking
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.19.1
+  # Type checking runs in the project environment, so it sees the dependencies
+  - repo: local
     hooks:
       - id: mypy
-        exclude: ^docs/
+        name: mypy
+        entry: uv run --no-sync mypy
+        language: system
+        types: [python]
+        pass_filenames: false
 
-  # Memory safety
+  # Shell scripts
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.12.0.1
+    hooks:
+      - id: shellcheck
+
+  # Memory safety (runs the tests under valgrind)
   - repo: local
     hooks:
       - id: valgrind
@@ -55,7 +58,7 @@ repos:
 
   # Conventional commits
   - repo: https://github.com/alessandrojcm/commitlint-pre-commit-hook
-    rev: v9.24.0
+    rev: v9.27.0
     hooks:
       - id: commitlint
         stages: [commit-msg]
@@ -72,9 +75,13 @@ repos:
       - id: end-of-file-fixer
       - id: check-merge-conflict
       - id: mixed-line-ending
+      - id: check-ast
+      - id: debug-statements
 
   # Secret detection
   - repo: https://github.com/Yelp/detect-secrets
     rev: v1.5.0
     hooks:
       - id: detect-secrets
+        # public commit SHAs (oh-my-zsh, Powerlevel10k)
+        exclude: ^(\.devcontainer/Dockerfile|uv\.lock)$

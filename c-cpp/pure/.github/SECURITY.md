@@ -5,8 +5,10 @@
 **Do not report security vulnerabilities through public GitHub issues.**
 
 To report a security issue:
-1. Go to the [Security tab](../../security) of this repository
-2. Click **"Report a vulnerability"**
+1. If private vulnerability reporting is enabled for this repository, open the
+   [Security tab](../../security) and click **"Report a vulnerability"**
+2. Otherwise open an issue titled "Security contact request" with no details;
+   a maintainer will reply with a private way to send the report
 
 ### Response Timeline
 
@@ -15,8 +17,7 @@ To report a security issue:
 
 ## Security Measures in This Template
 
-- **Trivy** CI scan (HIGH/CRITICAL, blocks merge)
-- **Dependabot** for automated dependency updates
+- **Sanitizers** (ASan, UBSan, TSan) and **valgrind** in CI
+- **clang-tidy** and **cppcheck** static analysis
+- **GitHub Actions pinned to commit SHAs**, kept current by Dependabot
 - **detect-secrets** pre-commit hook
-- **Valgrind** memcheck pre-commit hook
-- **cppcheck** static analysis in CI

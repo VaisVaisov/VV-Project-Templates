@@ -2,7 +2,7 @@
 # Valgrind helgrind — data race detection
 # Usage:
 #   ./tools/profiler/run-helgrind.sh            — run all CTest tests
-#   ./tools/profiler/run-helgrind.sh <binary>   — run specific binary from bin/
+#   ./tools/profiler/run-helgrind.sh <binary>   — run specific binary from the debug build
 set -e
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -16,5 +16,5 @@ if [ -z "$1" ]; then
     cd "$BUILD_DIR"
     CTEST_MEMORYCHECK_TYPE=Helgrind ctest -T memcheck --output-on-failure
 else
-    valgrind --tool=helgrind --error-exitcode=1 "$ROOT/bin/$1"
+    valgrind --tool=helgrind --error-exitcode=1 "$BUILD_DIR/bin/$1"
 fi

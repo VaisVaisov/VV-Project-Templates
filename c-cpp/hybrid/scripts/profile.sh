@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Full profiling: C++ (valgrind suite) + Python (cProfile, tracemalloc, py-spy)
-# Requires: Docker image 'profiler-tool'
-#   Build: cd tools/profiler && docker build -t profiler-tool .
+# Run it with: make profile BIN=<binary_name>
 # Usage: ./scripts/profile.sh <cpp_binary_name>
 set -e
 

@@ -1,40 +1,27 @@
 # Contributing
 
-Thank you for contributing to this C/C++ project template!
+Thank you for contributing to this Python project template!
 
 ## Getting Started
 
+Everything runs through `make` (`make help` lists every command). You need
+`make`, `git` and Docker; the compiler and the tools live in the build container.
+
 ```sh
-git clone --recurse-submodules <your-fork>
+git clone <your-fork>
 cd <project>
-pre-commit install
-```
-
-## Build System
-
-```sh
-# Debug build + tests
-cmake --preset linux-debug && cmake --build --preset linux-debug
-cd cmake-build-linux-debug && ctest --output-on-failure
-
-# Release build
-cmake --preset linux-release && cmake --build --preset linux-release
-
-# Coverage
-cmake --preset linux-coverage && cmake --build --preset linux-coverage
-cd cmake-build-linux-coverage && ctest
-lcov --capture --directory . --output-file coverage.info
+make hooks      # install the git hooks (once, needs pre-commit)
+make test
 ```
 
 ## Workflow
 
 1. Create a branch: `git checkout -b feat/my-feature`
-2. Make changes, write tests (GoogleTest via CTest)
-3. Run checks:
+2. Make changes, write tests (`test/cpp/`)
+3. Run the checks locally:
    ```sh
-   pre-commit run --all-files
-   cmake --preset linux-debug && cmake --build --preset linux-debug
-   cd cmake-build-linux-debug && ctest
+   make lint
+   make test
    ```
 4. Commit using [Conventional Commits](https://www.conventionalcommits.org/)
 5. Open a Pull Request
@@ -47,16 +34,14 @@ fix: fix a bug
 docs: update documentation
 test: add or update tests
 refactor: refactor code
-perf: performance improvement
 chore: maintenance tasks
 ```
 
 ## Code Style
 
-- `clang-format` via pre-commit (LLVM style)
-- `cppcheck` static analysis
-- `valgrind` memcheck via pre-commit hook
+`clang-format`, `clang-tidy` and `cppcheck`. `make fmt` formats the sources,
+`make lint` runs every check (the same hooks CI runs).
 
 ## Questions
 
-Open an [Issue](../../issues) or [Discussion](../../discussions).
+Open an [Issue](../../issues).

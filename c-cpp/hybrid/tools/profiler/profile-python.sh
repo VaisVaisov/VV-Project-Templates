@@ -4,6 +4,7 @@
 
 ROOT="$(git rev-parse --show-toplevel)"
 mkdir -p "$ROOT/profiles"
+export PYTHONPATH="$ROOT/python:$ROOT/cmake-build-linux-debug/python"
 
 python -m cProfile -o "$ROOT/profiles/profile.prof" "$ROOT/python/main.py"
 

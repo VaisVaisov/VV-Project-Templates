@@ -1,39 +1,27 @@
 # Contributing
 
-Thank you for contributing to this C/C++ + Python hybrid project template!
+Thank you for contributing to this Python project template!
 
 ## Getting Started
+
+Everything runs through `make` (`make help` lists every command). You need
+`make`, `git` and Docker; the compiler and the tools live in the build container.
 
 ```sh
 git clone <your-fork>
 cd <project>
-uv sync
-pre-commit install
-```
-
-## Build System
-
-```sh
-# Debug build
-cmake --preset linux-debug && cmake --build --preset linux-debug
-
-# Run tests
-cd cmake-build-linux-debug && ctest --output-on-failure
-
-# Python extension
-uv run pytest --cov
+make hooks      # install the git hooks (once, needs pre-commit)
+make test
 ```
 
 ## Workflow
 
 1. Create a branch: `git checkout -b feat/my-feature`
-2. Make changes, write tests (C++ via CTest, Python via pytest)
-3. Run checks:
+2. Make changes, write tests (`test/cpp/` and `test/python/`)
+3. Run the checks locally:
    ```sh
-   pre-commit run --all-files
-   cmake --preset linux-debug && cmake --build --preset linux-debug
-   cd cmake-build-linux-debug && ctest
-   uv run pytest --cov
+   make lint
+   make test
    ```
 4. Commit using [Conventional Commits](https://www.conventionalcommits.org/)
 5. Open a Pull Request
@@ -46,15 +34,14 @@ fix: fix a bug
 docs: update documentation
 test: add or update tests
 refactor: refactor code
-perf: performance improvement
 chore: maintenance tasks
 ```
 
 ## Code Style
 
-- C/C++: `clang-format` via pre-commit
-- Python: `ruff`, `mypy`, `pylint` via pre-commit
+C++: `clang-format`, `clang-tidy` and `cppcheck`. Python: `ruff` and `mypy`. `make fmt` formats the sources,
+`make lint` runs every check (the same hooks CI runs).
 
 ## Questions
 
-Open an [Issue](../../issues) or [Discussion](../../discussions).
+Open an [Issue](../../issues).

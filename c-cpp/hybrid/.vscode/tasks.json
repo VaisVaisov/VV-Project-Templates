@@ -26,21 +26,9 @@
       }
     },
     {
-      "label": "DSH YOLO",
+      "label": "Show all make commands",
       "type": "shell",
-      "command": "DSH_PERMISSION_MODE=danger-full-access dsh @DSH_TUI_PROFILE@",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "new",
-        "clear": false,
-        "focus": true
-      }
-    },
-    {
-      "label": "Run pre-commit (all files)",
-      "type": "shell",
-      "command": "pre-commit run --all-files",
+      "command": "make help",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -50,115 +38,73 @@
       }
     },
     {
-      "label": "Update pre-commit hooks",
+      "label": "Build Debug (Linux)",
       "type": "shell",
-      "command": "pre-commit autoupdate",
-      "problemMatcher": [],
+      "command": "make build",
+      "problemMatcher": [
+        "$gcc"
+      ],
       "presentation": {
         "reveal": "always",
         "panel": "shared",
         "clear": true,
         "focus": false
-      }
-    },
-    {
-      "label": "Container: build image",
-      "type": "shell",
-      "command": "docker build --network=host -t ${workspaceFolderBasename}-dev .devcontainer/",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Container: rebuild image",
-      "type": "shell",
-      "command": "docker build --network=host --no-cache -t ${workspaceFolderBasename}-dev .devcontainer/",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Container: shell",
-      "type": "shell",
-      "command": "docker run --rm -it --network=host --user $(id -u):$(id -g) -v ${workspaceFolder}:/workspace -w /workspace ${workspaceFolderBasename}-dev zsh",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "new",
-        "clear": false,
-        "focus": true
-      }
-    },
-    {
-      "label": "CMake: Build Debug (Linux)",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"cmake --preset linux-debug && cmake --build --preset linux-debug\"",
-      "problemMatcher": ["$gcc"],
+      },
       "group": {
         "kind": "build",
         "isDefault": true
+      }
+    },
+    {
+      "label": "Build Release (Linux)",
+      "type": "shell",
+      "command": "make release",
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Build Windows (.exe)",
+      "type": "shell",
+      "command": "make windows",
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Run tests",
+      "type": "shell",
+      "command": "make test",
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
       },
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "CMake: Build Release (Linux)",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"cmake --preset linux-release && cmake --build --preset linux-release\"",
-      "problemMatcher": ["$gcc"],
-      "group": "build",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "CMake: Build Windows (.exe)",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"cmake --preset windows-cross && cmake --build --preset windows-cross\"",
-      "problemMatcher": ["$gcc"],
-      "group": "build",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Run tests (C++)",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"cd cmake-build-linux-debug && ctest --output-on-failure\"",
-      "problemMatcher": [],
       "group": {
         "kind": "test",
         "isDefault": true
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
       }
     },
     {
-      "label": "Python: sync dependencies",
+      "label": "Run tests (C++ only)",
       "type": "shell",
-      "command": "bash .devcontainer/run.sh \"uv sync --extra dev\"",
+      "command": "make test-cpp",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -168,76 +114,10 @@
       }
     },
     {
-      "label": "Run tests (Python)",
+      "label": "Run tests (Python only)",
       "type": "shell",
-      "command": "bash .devcontainer/run.sh \"uv sync --extra dev && uv run --no-sync python -m pytest -v\"",
+      "command": "make test-python",
       "problemMatcher": [],
-      "group": "test",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Sanitize: ASan",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"cmake --preset linux-asan && cmake --build --preset linux-asan && cd cmake-build-linux-asan && ctest --output-on-failure\"",
-      "problemMatcher": ["$gcc"],
-      "group": "test",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Sanitize: UBSan",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"cmake --preset linux-ubsan && cmake --build --preset linux-ubsan && cd cmake-build-linux-ubsan && ctest --output-on-failure\"",
-      "problemMatcher": ["$gcc"],
-      "group": "test",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Sanitize: TSan",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"cmake --preset linux-tsan && cmake --build --preset linux-tsan && cd cmake-build-linux-tsan && ctest --output-on-failure\"",
-      "problemMatcher": ["$gcc"],
-      "group": "test",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Sanitize: MSan",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"cmake --preset linux-msan && cmake --build --preset linux-msan && cd cmake-build-linux-msan && ctest --output-on-failure\"",
-      "problemMatcher": ["$gcc"],
-      "group": "test",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Coverage: C++",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"cmake --preset linux-coverage && cmake --build --preset linux-coverage && cd cmake-build-linux-coverage && ctest --output-on-failure && lcov --capture --directory . --output-file coverage.info && lcov --remove coverage.info '/usr/*' '*/libraries/*' '*/test/*' --output-file coverage.info && genhtml coverage.info --output-directory coverage-html\"",
-      "problemMatcher": ["$gcc"],
-      "group": "test",
       "presentation": {
         "reveal": "always",
         "panel": "shared",
@@ -248,9 +128,8 @@
     {
       "label": "Coverage: Python",
       "type": "shell",
-      "command": "bash .devcontainer/run.sh \"uv sync --extra dev && uv run --no-sync python -m pytest --cov --cov-report=term --cov-report=html\"",
+      "command": "make cov-python",
       "problemMatcher": [],
-      "group": "test",
       "presentation": {
         "reveal": "always",
         "panel": "shared",
@@ -259,11 +138,82 @@
       }
     },
     {
-      "label": "Memcheck: all tests (ctest)",
+      "label": "Sync dependencies (uv)",
       "type": "shell",
-      "command": "bash .devcontainer/run.sh \"tools/profiler/run-memcheck.sh\"",
+      "command": "make sync",
       "problemMatcher": [],
-      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Run benchmarks",
+      "type": "shell",
+      "command": "make bench",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Sanitize: ASan",
+      "type": "shell",
+      "command": "make asan",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Sanitize: UBSan",
+      "type": "shell",
+      "command": "make ubsan",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Sanitize: TSan",
+      "type": "shell",
+      "command": "make tsan",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Coverage: C++",
+      "type": "shell",
+      "command": "make coverage",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Memcheck: all tests",
+      "type": "shell",
+      "command": "make memcheck",
+      "problemMatcher": [],
       "presentation": {
         "reveal": "always",
         "panel": "shared",
@@ -274,7 +224,55 @@
     {
       "label": "Memcheck: specific binary",
       "type": "shell",
-      "command": "bash .devcontainer/run.sh \"tools/profiler/run-memcheck.sh ${input:binaryName}\"",
+      "command": "make memcheck BIN=${input:binaryName}",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Helgrind: all tests",
+      "type": "shell",
+      "command": "make helgrind",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Helgrind: specific binary",
+      "type": "shell",
+      "command": "make helgrind BIN=${input:binaryName}",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "DRD: all tests",
+      "type": "shell",
+      "command": "make drd",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "DRD: specific binary",
+      "type": "shell",
+      "command": "make drd BIN=${input:binaryName}",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -286,7 +284,7 @@
     {
       "label": "Profile: callgrind",
       "type": "shell",
-      "command": "bash .devcontainer/run.sh \"tools/profiler/run-callgrind.sh ${input:binaryName}\"",
+      "command": "make callgrind BIN=${input:binaryName}",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -298,7 +296,7 @@
     {
       "label": "Profile: cachegrind",
       "type": "shell",
-      "command": "bash .devcontainer/run.sh \"tools/profiler/run-cachegrind.sh ${input:binaryName}\"",
+      "command": "make cachegrind BIN=${input:binaryName}",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -310,57 +308,7 @@
     {
       "label": "Profile: massif",
       "type": "shell",
-      "command": "bash .devcontainer/run.sh \"tools/profiler/run-massif.sh ${input:binaryName}\"",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Helgrind: all tests (ctest)",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"tools/profiler/run-helgrind.sh\"",
-      "problemMatcher": [],
-      "group": "test",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Helgrind: specific binary",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"tools/profiler/run-helgrind.sh ${input:binaryName}\"",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "DRD: all tests (ctest)",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"tools/profiler/run-drd.sh\"",
-      "problemMatcher": [],
-      "group": "test",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "DRD: specific binary",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"tools/profiler/run-drd.sh ${input:binaryName}\"",
+      "command": "make massif BIN=${input:binaryName}",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -372,7 +320,7 @@
     {
       "label": "Profile: Python cProfile",
       "type": "shell",
-      "command": "bash .devcontainer/run.sh \"uv sync --extra dev && uv run --no-sync bash tools/profiler/profile-python.sh\"",
+      "command": "make profile-py-cpu",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -384,7 +332,7 @@
     {
       "label": "Profile: Python memory",
       "type": "shell",
-      "command": "bash .devcontainer/run.sh \"uv sync --extra dev && uv run --no-sync bash tools/profiler/profile-memory.sh\"",
+      "command": "make profile-py-mem",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -396,7 +344,7 @@
     {
       "label": "Profile: Python py-spy",
       "type": "shell",
-      "command": "bash .devcontainer/run.sh \"uv sync --extra dev && uv run --no-sync bash tools/profiler/profile-spy.sh\"",
+      "command": "make profile-py-spy",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -406,9 +354,9 @@
       }
     },
     {
-      "label": "Profile: Run all",
+      "label": "Profile: run all",
       "type": "shell",
-      "command": "bash .devcontainer/run.sh \"uv sync --extra dev && uv run --no-sync bash scripts/profile.sh ${input:binaryName}\"",
+      "command": "make profile BIN=${input:binaryName}",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -418,11 +366,106 @@
       }
     },
     {
-      "label": "Clean",
+      "label": "Optimization report (HTML)",
       "type": "shell",
-      "command": "rm -rf cmake-build-* build",
+      "command": "make opt-report",
       "problemMatcher": [],
-      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Lint: run all checks (pre-commit)",
+      "type": "shell",
+      "command": "make lint",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Format C++ and Python",
+      "type": "shell",
+      "command": "make fmt",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Build documentation",
+      "type": "shell",
+      "command": "make docs",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Install git hooks",
+      "type": "shell",
+      "command": "make hooks",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Update pre-commit hooks",
+      "type": "shell",
+      "command": "make update-hooks",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Container: build image",
+      "type": "shell",
+      "command": "make image",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Container: shell",
+      "type": "shell",
+      "command": "make shell",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new",
+        "clear": false,
+        "focus": true
+      }
+    },
+    {
+      "label": "Clean generated files",
+      "type": "shell",
+      "command": "make clean",
+      "problemMatcher": [],
       "presentation": {
         "reveal": "always",
         "panel": "shared",
@@ -435,8 +478,8 @@
     {
       "id": "binaryName",
       "type": "promptString",
-      "description": "Binary name (from bin/)",
-      "default": "my_binary"
+      "description": "Binary name (from cmake-build-linux-debug/bin/)",
+      "default": "${workspaceFolderBasename}"
     }
   ]
 }

@@ -1,17 +1,11 @@
 {
     "recommendations": [
         "anthropic.claude-code",
-        "Alibaba-Cloud.tongyi-lingma",
-        "HarcoChen.dsh-vsc-integration",
+        "ms-vscode-remote.remote-containers",
         "ms-vscode.cpptools",
         "llvm-vs-code-extensions.vscode-clangd",
         "ms-vscode.cmake-tools",
         "vadimcn.vscode-lldb",
-        "ms-python.python",
-        "ms-python.vscode-pylance",
-        "ms-python.debugpy",
-        "njpwerner.autodocstring",
-        "kevinrose.vsc-python-indent",
         "formulahendry.code-runner",
         "yzhang.markdown-all-in-one",
         "manuth.markdown-converter",
@@ -25,6 +19,18 @@
         "streetsidesoftware.code-spell-checker",
         "aaron-bond.better-comments",
         "DavidAnson.vscode-markdownlint",
-        "GitHub.vscode-pull-request-github"
+        "GitHub.vscode-pull-request-github",
+        "ms-python.python",
+        "charliermarsh.ruff",
+        "ms-python.vscode-pylance",
+        "ms-python.debugpy",
+        "ms-python.vscode-python-envs",
+        "donjayamanne.python-extension-pack",
+        "donjayamanne.python-environment-manager",
+        "njpwerner.autodocstring",
+        "kevinrose.vsc-python-indent",
+        "mgesbert.python-path",
+        "batisteo.vscode-django",
+        "wholroyd.jinja"
     ]
 }

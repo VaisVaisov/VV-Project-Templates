@@ -16,9 +16,9 @@
 
 ## Testing
 
-- [ ] Tests pass locally (`ctest` / `pytest`)
+- [ ] Tests pass locally (`make test`)
 - [ ] New tests added (if applicable)
-- [ ] Pre-commit checks pass (`pre-commit run --all-files`)
+- [ ] All checks pass (`make lint`)
 
 ## Notes
 

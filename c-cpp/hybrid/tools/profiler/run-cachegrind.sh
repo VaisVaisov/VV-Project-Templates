@@ -12,7 +12,7 @@ fi
 BINARY=$1
 mkdir -p profiles
 
-valgrind --tool=cachegrind --cachegrind-out-file=./profiles/cachegrind.out ./bin/"$BINARY"
+valgrind --tool=cachegrind --cachegrind-out-file=./profiles/cachegrind.out ./cmake-build-linux-debug/bin/"$BINARY"
 cg_annotate ./profiles/cachegrind.out
 
 echo "Saved: profiles/cachegrind.out — visualize: speedscope.app"

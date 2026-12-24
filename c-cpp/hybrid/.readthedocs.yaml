@@ -7,7 +7,9 @@ build:
   jobs:
     pre_build:
       - apt-get install -y doxygen
-      - doxygen docs/cpp/Doxyfile
+      - mkdir -p docs/cpp/generated && doxygen docs/cpp/Doxyfile
+    post_install:
+      - cd cython && python setup.py
 
 sphinx:
   configuration: docs/python/conf.py

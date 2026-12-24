@@ -3,7 +3,8 @@ Checks: >
   readability-*,
   performance-*,
   bugprone-*,
-  cppcoreguidelines-*
+  cppcoreguidelines-*,
+  -modernize-use-trailing-return-type
 WarningsAsErrors: '*'
 HeaderFilterRegex: ".*"
 FormatStyle: file

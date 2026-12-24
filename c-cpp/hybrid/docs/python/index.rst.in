@@ -1,13 +1,9 @@
 Welcome to @PROJECT_NAME@'s documentation!
 ==========================================
 
-.. toctree::
-   :maxdepth: 2
-   :caption: Contents:
-
 Python API
 ----------
-.. automodule:: @PROJECT_NAME@
+.. automodule:: wrapper
    :members:
 
 C++ API
