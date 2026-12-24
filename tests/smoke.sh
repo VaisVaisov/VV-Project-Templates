@@ -129,10 +129,11 @@ for flags in "--python --pure" "--godot --pure" "--c-cpp --pure"; do
         tail -n 5 "$work/odd.log"
     else
         [ "$(cat "$odd/mk/image-name")" = "meteostantsiya-v2-dev" ] || problems+=" image-name:$(cat "$odd/mk/image-name")"
-        make -C "$odd" -n image DEVCONTAINER=false 2>/dev/null | grep -q -- "-t meteostantsiya-v2-dev " || problems+=" make-image"
+        grep -q -- "-t meteostantsiya-v2-dev " <<<"$(make -C "$odd" -n image DEVCONTAINER=false 2>/dev/null)" ||
+            problems+=" make-image"
         grep -q 'source=meteostantsiya-v2-' "$odd/.devcontainer/devcontainer.json" || problems+=" volume-names"
         # names that end up inside code must be plain
-        if grep -hE '^name = |^project\(|add_executable\(' "$odd"/pyproject.toml "$odd"/CMakeLists.txt 2>/dev/null | grep -qP '[^\x00-\x7F]'; then
+        if grep -qP '[^\x00-\x7F]' <<<"$(grep -hE '^name = |^project\(|add_executable\(' "$odd"/pyproject.toml "$odd"/CMakeLists.txt 2>/dev/null)"; then
             problems+=" name-in-code"
         fi
     fi

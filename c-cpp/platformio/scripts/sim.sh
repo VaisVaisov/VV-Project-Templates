@@ -45,10 +45,10 @@ export_labwired_rom() {
 # QEMU takes a flash image: bootloader, partition table and the program.
 # Sets the array "qemu" to the command that runs it.
 prepare_qemu() { # <folder with the built firmware>
-    local boot=0x0 program=qemu-system-riscv32
+    local boot=0x0 program="qemu-system-riscv32"
     case $QEMU_MACHINE in
-        esp32) boot=0x1000 program=qemu-system-xtensa ;;
-        esp32s3) program=qemu-system-xtensa ;;
+        esp32) boot=0x1000 program="qemu-system-xtensa" ;;
+        esp32s3) program="qemu-system-xtensa" ;;
     esac
     need "$program" "https://github.com/espressif/qemu/releases"
     esptool.py --chip "$QEMU_MACHINE" merge_bin --fill-flash-size 8MB -o "$out/flash.bin" \
