@@ -10,8 +10,6 @@
     "vscode": {
       "extensions": [
         "anthropic.claude-code",
-        "Alibaba-Cloud.tongyi-lingma",
-        "HarcoChen.dsh-vsc-integration",
         "teros-technology.teroshdl",
         "lramseyer.vaporview",
         "formulahendry.code-runner",
@@ -52,7 +50,6 @@
     "source=${localWorkspaceFolderBasename}-bashhistory,target=/commandhistory,type=volume",
     "source=${localWorkspaceFolderBasename}-claude-config,target=/home/vscode/.claude,type=volume",
     "source=${localEnv:HOME}/.config/gh,target=/home/vscode/.config/gh,type=bind,consistency=cached",
-    "source=${localEnv:HOME}/.dsh/.credentials.yaml,target=/home/vscode/.dsh/.credentials.yaml,type=bind,consistency=cached",
     "source=/opt/intelFPGA,target=/opt/intelFPGA,type=bind,readonly",
     "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind"
   ],
@@ -61,5 +58,5 @@
     "DEVCONTAINER": "true",
     "DISPLAY": "${localEnv:DISPLAY}"
   },
-  "postCreateCommand": "git config --global credential.helper '!gh auth git-credential' && claude --version && dsh --version && pre-commit install && pre-commit install --hook-type commit-msg"
+  "postCreateCommand": "git config --global credential.helper '!gh auth git-credential' && claude --version && pre-commit install && pre-commit install --hook-type commit-msg"
 }

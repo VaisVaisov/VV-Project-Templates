@@ -1,8 +1,7 @@
 {
     "recommendations": [
         "anthropic.claude-code",
-        "Alibaba-Cloud.tongyi-lingma",
-        "HarcoChen.dsh-vsc-integration",
+        "ms-vscode-remote.remote-containers",
         "teros-technology.teroshdl",
         "lramseyer.vaporview",
         "formulahendry.code-runner",

@@ -10,13 +10,6 @@
   ],
   "tasks": [
     {
-      "label": "DSH YOLO",
-      "type": "shell",
-      "command": "DSH_PERMISSION_MODE=danger-full-access dsh @DSH_TUI_PROFILE@",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "new", "clear": false, "focus": true }
-    },
-    {
       "label": "Claude YOLO",
       "type": "shell",
       "command": "claude --dangerously-skip-permissions",

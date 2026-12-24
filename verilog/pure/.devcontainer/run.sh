@@ -51,7 +51,7 @@ if [ "${DEVCONTAINER:-}" = "true" ]; then
     exec bash -lc "$*"
 fi
 
-image="${DEVCONTAINER_IMAGE:-$(basename "$PWD")-dev}"
+image="${DEVCONTAINER_IMAGE:-$(cat mk/image-name 2>/dev/null || echo "$(basename "$PWD")-dev")}"
 
 if ! docker image inspect "$image" >/dev/null 2>&1; then
     echo "error: Docker image '$image' not found." >&2
