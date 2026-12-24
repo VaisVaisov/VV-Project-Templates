@@ -1,189 +1,69 @@
-name: Generator smoke test
+name: Templates
 
-on:
-  push:
-  pull_request:
+on: [push, pull_request]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: templates-${{ github.ref }}
+  cancel-in-progress: true
+
+# The runner is only a shell for Docker and make, as on a developer machine.
+# Third-party actions are pinned to a commit SHA; the version is in the comment.
 jobs:
-  scaffold:
-    runs-on: ubuntu-latest
-    container: archlinux:latest
-
-    steps:
-      - name: Setup Arch Linux
-        run: |
-          pacman -Syu --noconfirm
-          pacman -S --noconfirm git python python-pip
-
-      - uses: actions/checkout@v6
-
-      - name: Configure git identity
-        run: |
-          git config --global user.name "VVPT CI"
-          git config --global user.email "ci@example.com"
-
-      - name: Stub docker and uv
-        run: |
-          mkdir -p /tmp/stubs
-          printf '#!/bin/sh\nexit 1\n' > /tmp/stubs/docker
-          printf '#!/bin/sh\nexit 0\n' > /tmp/stubs/uv
-          chmod +x /tmp/stubs/docker /tmp/stubs/uv
-
-      - name: Scaffold C/C++ pure
-        run: |
-          PATH="/tmp/stubs:$PATH" ./new-project.sh --c-cpp --pure /tmp/t-cpp
-
-      - name: Scaffold Python pure
-        run: |
-          PATH="/tmp/stubs:$PATH" ./new-project.sh --python --pure /tmp/t-py
-
-      - name: Scaffold PlatformIO
-        run: |
-          PATH="/tmp/stubs:$PATH" ./new-project.sh --c-cpp --platformio --esp32-devkit /tmp/t-pio
-
-      - name: Scaffold Verilog
-        run: |
-          PATH="/tmp/stubs:$PATH" ./new-project.sh --verilog --pure /tmp/t-v
-
-      - name: Scaffold Verilog with a Dev Container
-        run: |
-          PATH="/tmp/stubs:$PATH" ./new-project.sh --verilog --pure --dev-container /tmp/t-v-dc
-
-      - name: Scaffold without a container
-        run: |
-          PATH="/tmp/stubs:$PATH" ./new-project.sh --c-cpp --pure --no-container /tmp/t-nc
-
-      - name: Scaffold without VS Code
-        run: |
-          PATH="/tmp/stubs:$PATH" ./new-project.sh --c-cpp --pure --dev-container --no-vscode /tmp/t-nv
-
-      - name: Verify scaffolding
-        run: |
-          set -eu
-
-          for project in /tmp/t-cpp /tmp/t-py /tmp/t-pio /tmp/t-v
-          do
-            test -L "$project/CLAUDE.md"
-            test -L "$project/QWEN.md"
-            test -L "$project/AGENTS.md"
-            test -f "$project/.devcontainer/Dockerfile"
-            test -x "$project/.devcontainer/run.sh"
-            test ! -f "$project/.devcontainer/devcontainer.json"
-            test "$(git -C "$project" branch --show-current)" = "main"
-          done
-
-          test -f /tmp/t-cpp/CMakeLists.txt
-          test -f /tmp/t-py/pyproject.toml
-          test -f /tmp/t-pio/platformio.ini
-          test -f /tmp/t-pio/.gitignore
-          test -f /tmp/t-pio/.pre-commit-config.yaml
-          test -f /tmp/t-pio/.github/workflows/ci.yml
-          test -f /tmp/t-v/rtl/blink.v
-          test -f /tmp/t-v/quartus/t-v.qpf
-          test ! -f /tmp/t-v/.devcontainer/devcontainer.json
-          test -f /tmp/t-v-dc/.devcontainer/devcontainer.json
-          test -f /tmp/t-v-dc/.devcontainer/Dockerfile
-
-          test ! -e /tmp/t-nc/.devcontainer
-          test -f /tmp/t-nc/.vscode/tasks.json
-          ! grep -q "run.sh" /tmp/t-nc/.vscode/tasks.json
-          ! grep -q "Container: build image" /tmp/t-nc/.vscode/tasks.json
-
-          test ! -e /tmp/t-nv/.vscode
-          test -f /tmp/t-nv/.devcontainer/devcontainer.json
-          ! grep -q "customizations" /tmp/t-nv/.devcontainer/devcontainer.json
-
-  godot:
-    # The Godot template is driven by make and the build container, so unlike the
-    # job above it needs a runner with real Docker, and it runs the generated
-    # project's own checks instead of only testing that files exist.
+  check:
+    name: lint and smoke
     runs-on: ubuntu-26.04
-    permissions:
-      contents: read
-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Configure git identity
+      - name: Run all checks
+        run: make lint
+
+      # every template and flag variant is generated; nothing is built
+      - name: Generate every variant
+        run: make smoke
+
+  # One real project of each kind: built in its container and put through its
+  # own checks, which the generation above cannot do.
+  build:
+    needs: check
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: python, flags: --python --pure, targets: lint test }
+          - { name: c-cpp, flags: --c-cpp --pure, targets: lint test }
+          - { name: hybrid, flags: --c-cpp --hybrid, targets: lint test }
+          - { name: godot, flags: --godot --pure, targets: lint test }
+          - { name: avr, flags: --c-cpp --platformio --arduino-nano, targets: lint sim }
+          - { name: esp32-native, flags: --c-cpp --platformio --esp32-devkit --native, targets: lint sim }
+          - { name: pico-native, flags: --c-cpp --platformio --rpi-pico --native, targets: lint sim }
+    name: build ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Generate the project (the image is built)
         run: |
           git config --global user.name "VVPT CI"
           git config --global user.email "ci@example.com"
+          ./new-project.sh ${{ matrix.flags }} "$RUNNER_TEMP/project"
 
-      - name: Scaffold a Godot project (real Docker, the image is built)
-        run: ./new-project.sh --godot --pure /tmp/game
-
-      - name: Lint the generated project
-        working-directory: /tmp/game
-        run: make lint
-
-      - name: Test the generated project
-        working-directory: /tmp/game
-        run: make test
-
-      - name: The generated project is still clean after the tests
-        working-directory: /tmp/game
-        run: test -z "$(git status --porcelain)"
-
-      - name: Scaffold the flag variants (Docker stubbed, nothing is built)
+      - name: Run its checks
         run: |
-          mkdir -p /tmp/stubs
-          printf '#!/bin/sh\nexit 1\n' > /tmp/stubs/docker
-          chmod +x /tmp/stubs/docker
-          for variant in \
-            "g-default:" \
-            "g-nodev:--no-dev-container" \
-            "g-dev:--dev-container" \
-            "g-novscode:--no-vscode" \
-            "g-novscode-dev:--no-vscode --dev-container" \
-            "g-nocontainer:--no-container" \
-            "g-nohostnet:--no-host-network"
-          do
-            name="${variant%%:*}"
-            flags="${variant#*:}"
-            # shellcheck disable=SC2086
-            PATH="/tmp/stubs:$PATH" ./new-project.sh --godot --pure $flags "/tmp/$name"
+          for target in ${{ matrix.targets }}; do
+            make -C "$RUNNER_TEMP/project" "$target"
           done
 
-      - name: --no-container together with --dev-container must be refused
+      - name: The project is still clean afterwards
         run: |
-          if PATH="/tmp/stubs:$PATH" ./new-project.sh --godot --pure --no-container --dev-container /tmp/g-bad
-          then
-            echo "error: the conflicting flags were accepted"
-            exit 1
-          fi
-          test ! -e /tmp/g-bad
-
-      - name: Verify the flag variants
-        run: |
-          set -eu
-
-          for p in g-default g-nodev g-dev g-novscode g-novscode-dev g-nocontainer g-nohostnet
-          do
-            d="/tmp/$p"
-            test -L "$d/CLAUDE.md"
-            test -L "$d/QWEN.md"
-            test -L "$d/AGENTS.md"
-            test -f "$d/Makefile"
-            test -f "$d/mk/common.mk"
-            test -f "$d/godot.version"
-            test "$(git -C "$d" branch --show-current)" = "main"
-          done
-
-          # the build container is the default, the Dev Container is opt-in
-          test -f /tmp/g-default/.devcontainer/Dockerfile
-          test ! -f /tmp/g-default/.devcontainer/devcontainer.json
-          test ! -f /tmp/g-nodev/.devcontainer/devcontainer.json
-          test -f /tmp/g-dev/.devcontainer/devcontainer.json
-
-          # --no-vscode drops .vscode/ and the vscode block of devcontainer.json
-          test ! -e /tmp/g-novscode/.vscode
-          test -f /tmp/g-novscode-dev/.devcontainer/devcontainer.json
-          ! grep -q "customizations" /tmp/g-novscode-dev/.devcontainer/devcontainer.json
-
-          # --no-container: no container files, no Container: tasks, make runs on the host
-          test ! -e /tmp/g-nocontainer/.devcontainer
-          ! grep -q "Container:" /tmp/g-nocontainer/.vscode/tasks.json
-          make --no-print-directory -C /tmp/g-nocontainer help | grep -q "mode: host"
-          make --no-print-directory -C /tmp/g-default help | grep -q "mode: container"
+          # sdkconfig.<env> appears on the first ESP-IDF build and is meant to be committed
+          status=$(git -C "$RUNNER_TEMP/project" status --porcelain -- . ':!sdkconfig.*')
+          echo "$status"
+          test -z "$status"
