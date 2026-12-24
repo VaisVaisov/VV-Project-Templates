@@ -26,21 +26,9 @@
       }
     },
     {
-      "label": "DSH YOLO",
+      "label": "Show all make commands",
       "type": "shell",
-      "command": "DSH_PERMISSION_MODE=danger-full-access dsh @DSH_TUI_PROFILE@",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "new",
-        "clear": false,
-        "focus": true
-      }
-    },
-    {
-      "label": "Run pre-commit (all files)",
-      "type": "shell",
-      "command": "pre-commit run --all-files",
+      "command": "make help",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -50,216 +38,214 @@
       }
     },
     {
-      "label": "Update pre-commit hooks",
+      "label": "Build firmware",
       "type": "shell",
-      "command": "pre-commit autoupdate",
-      "problemMatcher": [],
+      "command": "make build",
+      "problemMatcher": [
+        "$gcc"
+      ],
       "presentation": {
         "reveal": "always",
         "panel": "shared",
         "clear": true,
         "focus": false
-      }
-    },
-    {
-      "label": "Container: build image",
-      "type": "shell",
-      "command": "docker build --network=host -t ${workspaceFolderBasename}-dev .devcontainer/",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Container: rebuild image",
-      "type": "shell",
-      "command": "docker build --network=host --no-cache -t ${workspaceFolderBasename}-dev .devcontainer/",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Container: shell",
-      "type": "shell",
-      "command": "docker run --rm -it --network=host --user $(id -u):$(id -g) -v ${workspaceFolder}:/workspace -w /workspace ${workspaceFolderBasename}-dev zsh",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "new",
-        "clear": false,
-        "focus": true
-      }
-    },
-    {
-      "label": "PlatformIO: Build",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"pio run\"",
-      "problemMatcher": [],
+      },
       "group": {
         "kind": "build",
         "isDefault": true
+      }
+    },
+    {
+      "label": "Simulate",
+      "type": "shell",
+      "command": "make sim",
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
       },
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "PlatformIO: Rebuild",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"pio run --target clean && pio run\"",
-      "problemMatcher": [],
-      "group": "build",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "PlatformIO: Build (verbose)",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"pio run -v\"",
-      "problemMatcher": [],
-      "group": "build",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "PlatformIO: Upload",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh --privileged \"pio run --target upload\"",
-      "problemMatcher": [],
-      "group": "build",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "PlatformIO: Upload + Monitor",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh --privileged --tty \"pio run --target upload && pio device monitor\"",
-      "problemMatcher": [],
-      "group": "build",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": true
-      }
-    },
-    {
-      "label": "PlatformIO: Monitor",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh --privileged --tty \"pio device monitor\"",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true,
-        "focus": true
-      }
-    },
-    {
-      "label": "PlatformIO: Clean",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"pio run --target clean\"",
-      "problemMatcher": [],
-      "group": "build",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "PlatformIO: Check size",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"pio run --target size\"",
-      "problemMatcher": [],
-      "group": "build",
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "PlatformIO: Static analysis",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"pio check\"",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "PlatformIO: Debug",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh --privileged --tty \"pio debug\"",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true,
-        "focus": true
-      }
-    },
-    {
-      "label": "PlatformIO: List devices",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh --privileged \"pio device list\"",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "PlatformIO: Update libraries",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"pio pkg update\"",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "focus": false
-      }
-    },
-    {
-      "label": "Run tests (PlatformIO)",
-      "type": "shell",
-      "command": "bash .devcontainer/run.sh \"pio test\"",
-      "problemMatcher": [],
       "group": {
         "kind": "test",
         "isDefault": true
-      },
+      }
+    },
+    {
+      "label": "Flash and open the monitor",
+      "type": "shell",
+      "command": "make flash",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new",
+        "clear": false,
+        "focus": true
+      }
+    },
+    {
+      "label": "Flash",
+      "type": "shell",
+      "command": "make upload",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Serial monitor",
+      "type": "shell",
+      "command": "make monitor",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new",
+        "clear": false,
+        "focus": true
+      }
+    },
+    {
+      "label": "Unit tests on the board",
+      "type": "shell",
+      "command": "make test",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Static analysis",
+      "type": "shell",
+      "command": "make check",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Firmware size",
+      "type": "shell",
+      "command": "make size",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Run all checks",
+      "type": "shell",
+      "command": "make lint",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Format sources",
+      "type": "shell",
+      "command": "make fmt",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "List devices",
+      "type": "shell",
+      "command": "make devices",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Debug",
+      "type": "shell",
+      "command": "make debug",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new",
+        "clear": false,
+        "focus": true
+      }
+    },
+    {
+      "label": "Debug in the simulator",
+      "type": "shell",
+      "command": "make debug-in-sim",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new",
+        "clear": false,
+        "focus": true
+      }
+    },
+    {
+      "label": "Update libraries",
+      "type": "shell",
+      "command": "make update",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Build the container image",
+      "type": "shell",
+      "command": "make image",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Open a shell in the container",
+      "type": "shell",
+      "command": "make shell",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new",
+        "clear": false,
+        "focus": true
+      }
+    },
+    {
+      "label": "Clean",
+      "type": "shell",
+      "command": "make clean",
+      "problemMatcher": [],
       "presentation": {
         "reveal": "always",
         "panel": "shared",

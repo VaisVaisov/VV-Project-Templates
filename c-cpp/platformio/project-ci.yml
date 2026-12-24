@@ -1,25 +1,32 @@
 name: CI
 
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+on: [push, pull_request]
 
+permissions:
+  contents: read
+
+# The runner is only a shell for Docker and make: the work happens inside the
+# Debian 13 build container (make image), exactly as on your machine. Third-party
+# actions are pinned to a commit SHA; the version is in the comment next to it.
 jobs:
   build:
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Install PlatformIO
-        run: |
-          python3 -m pip install --upgrade pip
-          pip install platformio
+      - name: Cache the board platforms and toolchains
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/platformio
+          key: platformio-${{ hashFiles('platformio.ini') }}
 
-      - name: Build firmware
-        run: pio run
+      - name: Run all checks
+        run: make lint
+
+      - name: Build and simulate
+        run: make sim
 
       - name: Static analysis
-        run: pio check --skip-packages
+        run: make check

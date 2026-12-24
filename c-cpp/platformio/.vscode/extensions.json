@@ -1,24 +1,22 @@
 {
-    "recommendations": [
-        "anthropic.claude-code",
-        "Alibaba-Cloud.tongyi-lingma",
-        "HarcoChen.dsh-vsc-integration",
-        "platformio.platformio-ide",
-        "ms-vscode.cpptools",
-        "wokwi.wokwi-vscode",
-        "formulahendry.code-runner",
-        "yzhang.markdown-all-in-one",
-        "manuth.markdown-converter",
-        "takumii.markdowntable",
-        "redhat.vscode-yaml",
-        "meezilla.json",
-        "ms-azuretools.vscode-docker",
-        "ms-azuretools.vscode-containers",
-        "eamodio.gitlens",
-        "mhutchie.git-graph",
-        "streetsidesoftware.code-spell-checker",
-        "aaron-bond.better-comments",
-        "DavidAnson.vscode-markdownlint",
-        "GitHub.vscode-pull-request-github"
-    ]
+  "recommendations": [
+    "anthropic.claude-code",
+    "ms-vscode-remote.remote-containers",
+    "platformio.platformio-ide",
+    "ms-vscode.cpptools",
+    "formulahendry.code-runner",
+    "yzhang.markdown-all-in-one",
+    "manuth.markdown-converter",
+    "takumii.markdowntable",
+    "redhat.vscode-yaml",
+    "meezilla.json",
+    "ms-azuretools.vscode-docker",
+    "ms-azuretools.vscode-containers",
+    "eamodio.gitlens",
+    "mhutchie.git-graph",
+    "streetsidesoftware.code-spell-checker",
+    "aaron-bond.better-comments",
+    "DavidAnson.vscode-markdownlint",
+    "GitHub.vscode-pull-request-github"
+  ]
 }

@@ -1,4 +1,0 @@
-[wokwi]
-version = 1
-firmware = ".pio/build/@WOKWI_BUILD@/firmware.@FIRMWARE_EXT@"
-elf = ".pio/build/@WOKWI_BUILD@/firmware.elf"

@@ -11,7 +11,7 @@
 <!-- ADAPT: Describe your project in 2-3 sentences -->
 
 **Target board:** @BOARD_NAME@
-**Tech stack:** C++ · PlatformIO · Unity (tests)
+**Tech stack:** C++ · Arduino · PlatformIO · Unity (tests) · LabWired (simulator) · Docker (Debian 13)
 
 ---
 
@@ -32,14 +32,27 @@
 ## Build & Test
 
 ```bash
-pio run                          # build
-pio run --target upload          # upload to board
-pio test                         # run tests
-pio check                        # static analysis
-pio device monitor               # serial monitor
+make build     # build the firmware
+make sim       # run it in the simulator and check serial output and the blink pin
+make debug-in-sim  # GDB on the simulated board
+make upload    # flash the board
+make monitor   # serial monitor
+make test      # unit tests, on the connected board
+make lint      # all checks
+make help      # every command
 ```
 
-> Note: Wokwi simulation is not supported for ESP8266.
+Commands run in the project's build container. Platform versions are pinned in
+`platformio.ini`.
+
+## Simulation
+
+`make sim` runs the firmware in [LabWired](https://github.com/w1ne/labwired-core)
+(open source). It passes when the firmware prints `blink 3` and toggles the blink
+pin; the settings are in `sim/board.env`, the output in `sim/out/`.
+
+A simulator checks the program against its model of the chip. It does not check
+wiring, power or real sensors: try those on the board.
 
 ---
 

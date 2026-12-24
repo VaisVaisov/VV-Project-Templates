@@ -19,3 +19,10 @@
 # OS / editor noise
 .DS_Store
 *.log
+
+# pre-commit cache and simulator output
+.cache/
+sim/out/
+# Pico SDK (CMake) build folder
+build/
+build-debug/

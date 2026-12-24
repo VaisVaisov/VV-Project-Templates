@@ -1,0 +1,79 @@
+{
+  "name": "${localWorkspaceFolderBasename} - PlatformIO",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "target": "dev"
+  },
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+  "workspaceFolder": "/workspace",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
+      "moby": false,
+      "dockerDashComposeVersion": "none"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code",
+        "ms-vscode-remote.remote-containers",
+        "platformio.platformio-ide",
+        "ms-vscode.cpptools",
+        "formulahendry.code-runner",
+        "yzhang.markdown-all-in-one",
+        "manuth.markdown-converter",
+        "takumii.markdowntable",
+        "redhat.vscode-yaml",
+        "meezilla.json",
+        "ms-azuretools.vscode-docker",
+        "ms-azuretools.vscode-containers",
+        "eamodio.gitlens",
+        "mhutchie.git-graph",
+        "streetsidesoftware.code-spell-checker",
+        "aaron-bond.better-comments",
+        "DavidAnson.vscode-markdownlint",
+        "GitHub.vscode-pull-request-github"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "zsh",
+        "terminal.integrated.profiles.linux": {
+          "zsh": {
+            "path": "/usr/bin/zsh"
+          },
+          "bash": {
+            "path": "/bin/bash"
+          }
+        },
+        "files.eol": "\n",
+        "files.insertFinalNewline": true,
+        "files.trimTrailingWhitespace": true,
+        "terminal.integrated.fontFamily": "CaskaydiaCove Nerd Font",
+        "editor.formatOnSave": true,
+        "platformio-ide.useBuiltinPIOCore": false,
+        "platformio-ide.useBuiltinPython": false,
+        "platformio-ide.disablePIOHomeStartup": true,
+        "platformio-ide.customPATH": "/opt/uv-tools/platformio/bin"
+      }
+    }
+  },
+  "remoteUser": "vscode",
+  "mounts": [
+    "source=${localWorkspaceFolderBasename}-zshhistory,target=/commandhistory,type=volume",
+    "source=${localWorkspaceFolderBasename}-claude-config,target=/home/vscode/.claude,type=volume",
+    "source=${localWorkspaceFolderBasename}-qwen-config,target=/home/vscode/.qwen,type=volume",
+    "source=${localWorkspaceFolderBasename}-gh-config,target=/home/vscode/.config/gh,type=volume",
+    "source=vv-platformio,target=/home/vscode/.platformio,type=volume"
+  ],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+    "DEVCONTAINER": "true"
+  },
+  "postCreateCommand": "pio --version && claude --version && qwen --version && pre-commit install && pre-commit install --hook-type commit-msg && bash .devcontainer/gh-login.sh",
+  "runArgs": [
+    "-v",
+    "/dev:/dev",
+    "--device-cgroup-rule=c 188:* rmw",
+    "--device-cgroup-rule=c 166:* rmw",
+    "--device-cgroup-rule=c 189:* rmw"
+  ]
+}
